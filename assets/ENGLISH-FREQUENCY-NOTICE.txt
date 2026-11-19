@@ -1,0 +1,16 @@
+English word-frequency data
+
+Author: Hermit Dave, FrequencyWords
+Source: https://github.com/hermitdave/FrequencyWords
+File: content/2018/en/en_50k.txt (OpenSubtitles 2018 frequency counts)
+Downloaded 2026-11-19. The bundled file is unmodified.
+Source URL: https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt
+SHA-256: 5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458
+
+Licensed under Creative Commons Attribution-ShareAlike 4.0 International.
+License: https://creativecommons.org/licenses/by-sa/4.0/
+The full license is bundled as CC-BY-SA-4.0.txt.
+
+Verse derives an in-memory word rank from row order to prioritize familiar words.
+No source subtitle text is included. The data remains independently available
+under CC BY-SA 4.0 in english-frequency.txt in the application resources.
