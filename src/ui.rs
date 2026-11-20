@@ -398,8 +398,7 @@ impl Verse {
                             .flex_shrink_0()
                             .text_color(rgb(theme::palette().accent)),
                     )
-                    .child(div().text_lg().child("verse"))
-                    .child(label("A little room for your words")),
+                    .child(div().text_lg().child("verse")),
             )
             .child(
                 div()
@@ -653,7 +652,7 @@ impl Verse {
                 .child(chip("new-song","+  New song").on_click(cx.listener(|this,_,w,cx|this.new_draft("SONG",w,cx))))
                 .child(chip("new-poem","+  New poem").on_click(cx.listener(|this,_,w,cx|this.new_draft("POEM",w,cx))))
                 .child(chip("import-drafts","Import writing…").on_click(cx.listener(|this,_,w,cx|this.begin_import(w,cx)))))
-            .child(shimmer).child(label("Make something only you can make."))
+            .child(shimmer)
     }
     fn manuscript(&self, cx: &mut Context<Self>) -> Div {
         let editor = self.editor.clone();
