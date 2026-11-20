@@ -141,6 +141,7 @@ impl Verse {
                             ("⌘S", "Save scratch and mark ready"),
                             ("⌘↵", "Return to current manuscript"),
                             ("⌘⇧P", "Search scratches · Enter compares passages"),
+                            ("⌘⌥J", "Ask Codex or Claude Code about a chosen passage"),
                             ("Comparison", "Highlighted words changed · Show in context previews full draft"),
                             ("⌘⇧↵", "Keep audition · C-/ can undo"),
                             ("⌘1 / 2 / 3", "Verse / Chorus / Bridge line"),

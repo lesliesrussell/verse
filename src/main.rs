@@ -32,6 +32,7 @@ mod ui;
 use library::{Draft, Library, Store, library_path};
 use transfer::ExportFormat;
 mod assets;
+mod assistant;
 mod word_settings;
 mod words;
 use words::{RhymeMode, dictionary};
@@ -65,6 +66,9 @@ fn initial() -> Vec<Draft> {
     ]
 }
 struct Verse {
+    assistant: assistant::ui::Assistant,
+    assistant_input: Entity<InputState>,
+    assistant_focus: FocusHandle,
     preferences: Preferences,
     manuscript_fonts: Vec<String>,
     font_picker:
@@ -256,7 +260,15 @@ impl Verse {
         let replace_query =
             cx.new(|c| InputState::new(window, c).placeholder("Find literal text…"));
         let replace_value = cx.new(|c| InputState::new(window, c).placeholder("Replace with…"));
+        let assistant_input = cx.new(|c| {
+            InputState::new(window, c)
+                .multi_line(true)
+                .placeholder("What would you like help with?")
+        });
         let mut this = Self {
+            assistant: Default::default(),
+            assistant_input: assistant_input.clone(),
+            assistant_focus: cx.focus_handle(),
             replace_pending: None,
             replace_focus: cx.focus_handle(),
             replace_query: replace_query.clone(),
@@ -336,6 +348,19 @@ impl Verse {
             ),
             started: Instant::now(),
         };
+        this.subscriptions.push(cx.subscribe(
+            &assistant_input,
+            |t, input, event: &InputEvent, c| {
+                t.emacs
+                    .observe(input.entity_id(), &input.read(c).value(), event);
+                if matches!(event, InputEvent::Change) {
+                    t.assistant.cancel();
+                    t.assistant.reply = None;
+                    t.assistant.error = None;
+                }
+                c.notify();
+            },
+        ));
         for input in [
             replace_query,
             replace_value,
@@ -521,6 +546,7 @@ impl Verse {
             &self.collection_name,
             &self.collection_description,
             &self.performance_input,
+            &self.assistant_input,
             &self.replace_query,
             &self.replace_value,
             &self.form_counts,
@@ -541,6 +567,21 @@ impl Verse {
         .cloned()
     }
     fn prefix_edit_key(&mut self, e: &KeyDownEvent, w: &mut Window, c: &mut Context<Self>) {
+        if self.assistant.open {
+            let key = &e.keystroke;
+            if key.key == "escape" || (key.modifiers.control && key.key == "g") {
+                w.prevent_default();
+                c.stop_propagation();
+                self.close_assistant(w, c);
+                return;
+            }
+            if key.modifiers.platform && matches!(key.key.as_str(), "enter" | "return") {
+                w.prevent_default();
+                c.stop_propagation();
+                self.ask_assistant(c);
+                return;
+            }
+        }
         if self.performance_editor.is_some() {
             let key = &e.keystroke;
             let save = key.modifiers.platform && key.key == "enter";
@@ -567,6 +608,10 @@ impl Verse {
         }
     }
     fn edit_command(&mut self, action: &EmacsCommand, window: &mut Window, cx: &mut Context<Self>) {
+        if self.assistant.open && matches!(action.command, emacs::Command::Quit) {
+            self.close_assistant(window, cx);
+            return;
+        }
         if let Some(input) = self.editing_input(window, cx) {
             let mut moved_annotations = None;
             if input.entity_id() == self.editor.entity_id() && self.can_edit_manuscript() {
@@ -910,6 +955,8 @@ impl Verse {
         cx.notify();
     }
     fn load_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.assistant.cancel();
+        self.assistant.open = false;
         self.performance_editor = None;
         self.replace_pending = None;
         self.inspector = None;
@@ -1148,6 +1195,9 @@ fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Stateful<Div
 actions!(
     verse_app,
     [
+        CloseAssistant,
+        OpenAssistant,
+        AskAssistant,
         InspectLine,
         EditPerformance,
         QueryReplace,
@@ -1254,6 +1304,7 @@ fn main() {
                     MenuItem::action("Toggle rhyme gutter", ToggleGutter),
                     MenuItem::action("Place chord at word…", BeginChordEntry),
                     MenuItem::action("Insert rhyme at cursor…", BeginRhymePicker),
+                    MenuItem::action("Ask an assistant…", OpenAssistant),
                     MenuItem::action("Inspect line rhythm…", InspectLine),
                     MenuItem::action("Edit performance direction…", EditPerformance),
                     MenuItem::separator(),
@@ -1356,6 +1407,10 @@ fn main() {
             KeyBinding::new("cmd-k", BeginChordEntry, None),
             KeyBinding::new("enter", ConfirmChordEntry, Some("ChordEntry > Input")),
             KeyBinding::new("escape", CancelChordEntry, Some("ChordEntry > Input")),
+            KeyBinding::new("cmd-alt-j", OpenAssistant, None),
+            KeyBinding::new("cmd-enter", AskAssistant, Some("AssistantTask")),
+            KeyBinding::new("escape", CloseAssistant, Some("AssistantTask")),
+            KeyBinding::new("ctrl-g", CloseAssistant, Some("AssistantTask")),
             KeyBinding::new("cmd-,", OpenPreferences, None),
             KeyBinding::new("cmd-l", FocusLibrary, None),
             KeyBinding::new("cmd-alt-1", FocusEditor, None),
@@ -1392,7 +1447,14 @@ fn main() {
                     cx,
                 ))),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Verse — a home for your words".into()),
+                    title: Some(
+                        if cfg!(feature = "assistant-experiment") {
+                            "Verse Assistant Test"
+                        } else {
+                            "Verse — a home for your words"
+                        }
+                        .into(),
+                    ),
                     ..Default::default()
                 }),
                 ..Default::default()

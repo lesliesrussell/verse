@@ -5,6 +5,23 @@ use chrono::{DateTime, Local};
 
 impl Render for Verse {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.assistant.open
+            && (self.welcome
+                || self.preferences_open
+                || self.tools_open
+                || self.history_open
+                || self.export_open
+                || self.collection_edit.is_some()
+                || self.inspector.is_some()
+                || self.pending_chord.is_some()
+                || self.pending_rhyme.is_some()
+                || self.pending_scratch.is_some()
+                || self.performance_editor.is_some()
+                || self.replace_pending.is_some())
+        {
+            self.assistant.cancel();
+            self.assistant.open = false;
+        }
         if self.replace_pending.is_some()
             && (self.welcome
                 || self.preferences_open
@@ -143,6 +160,9 @@ impl Render for Verse {
             .text_color(rgb(theme::palette().text))
             .font_family(".AppleSystemUIFont")
             .capture_key_down(cx.listener(Self::prefix_edit_key))
+            .on_action(cx.listener(|t, _: &CloseAssistant, w, c| t.close_assistant(w, c)))
+            .on_action(cx.listener(|t, _: &OpenAssistant, w, c| t.open_assistant(w, c)))
+            .on_action(cx.listener(|t, _: &AskAssistant, _, c| t.ask_assistant(c)))
             .on_action(cx.listener(Self::edit_command))
             .on_action(cx.listener(|t, _: &QueryReplace, w, c| t.open_replace(w, c)))
             .on_action(cx.listener(|t, _: &EditPerformance, w, c| t.edit_performance(w, c)))
@@ -160,7 +180,13 @@ impl Render for Verse {
             .on_action(cx.listener(|t, _: &CloseExport, w, c| t.close_export(w, c)))
             .on_action(cx.listener(|t, _: &CreateScratch, w, c| t.create_scratch(w, c)))
             .on_action(cx.listener(|t, _: &SaveScratch, _, c| t.save_scratch(c)))
-            .on_action(cx.listener(|t, _: &ReturnScratch, w, c| t.return_scratch(w, c)))
+            .on_action(cx.listener(|t, _: &ReturnScratch, w, c| {
+                if t.assistant.open {
+                    t.ask_assistant(c)
+                } else {
+                    t.return_scratch(w, c)
+                }
+            }))
             .on_action(cx.listener(|t, _: &OpenScratchPicker, w, c| t.open_scratch_picker(w, c)))
             .on_action(cx.listener(|t, _: &ConfirmScratch, w, c| t.confirm_scratch(w, c)))
             .on_action(cx.listener(|t, _: &CancelScratch, w, c| t.cancel_scratch_picker(w, c)))
@@ -351,6 +377,7 @@ impl Render for Verse {
                         .when(self.notice.is_some(), |d| d.child(self.notice_banner(cx))),
                 )
             })
+            .when(self.assistant.open, |d| d.child(self.assistant_popup(cx)))
             .when(self.export_open, |d| d.child(self.export_popup(cx)))
             .when(self.collection_edit.is_some(), |d| {
                 d.child(self.collection_popup(cx))
@@ -398,7 +425,15 @@ impl Verse {
                             .flex_shrink_0()
                             .text_color(rgb(theme::palette().accent)),
                     )
-                    .child(div().text_lg().child("verse")),
+                    .child(
+                        div()
+                            .text_lg()
+                            .child(if cfg!(feature = "assistant-experiment") {
+                                "verse · assistant test"
+                            } else {
+                                "verse"
+                            }),
+                    ),
             )
             .child(
                 div()

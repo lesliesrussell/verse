@@ -879,3 +879,39 @@ insertions/deletions and bounded large comparisons. An isolated native library
 verified visual alignment, word highlights, shared rhyme letters, full-context
 preview and adoption followed by undo to the unchanged original. No rehearsal or
 recording features added.
+
+## 2026-11-20 — assistant bridge experiment (separate branch)
+
+All existing app changes were committed before branching. Master checkpoint
+f42d0ef includes the scratch comparison work; ignored macOS .DS_Store housekeeping.
+Created experiment/assistant-bridge and kept the stable installed Verse intact.
+
+Added an explicit task interface for installed Codex and Claude Code CLIs. The
+writer chooses a passage/line or whole draft and reviews optional wording in the
+existing scratch comparison. No automatic edits or background assistant calls.
+Subprocesses run in temporary workspaces with structured output, restricted
+provider options, bounded pipes, process-group cancellation, deadlines and stale
+snapshot guards. Errors do not print private command logs. A separate Verse
+Assistant Test app uses a synthetic-only isolated library. See
+ASSISTANT-EXPERIMENT.md for scope, usage and provider limitations.
+
+130 offline tests pass and both synthetic live provider tests passed. Native
+checks covered both providers, explicit scope, keyboard send/dismissal and
+response-to-scratch comparison while preserving the original text. No merge.
+
+## 2026-11-20 — assistant discovery and connection setup
+
+Added automatic executable discovery, a native custom-program picker, and a
+synthetic Test connection handshake for Codex and Claude Code. Setup is available
+under the assistant gear, including from an empty draft. Device-local program
+paths and provider choice are stored separately from library exports. Invalid
+custom paths do not silently select a different executable. Clear, redacted
+messages distinguish sign-in, account-limit, compatibility and network problems.
+
+133 offline tests pass. A live synthetic nonce check passed for both installed
+CLIs. Native checks cover detection and selecting a custom executable; settings
+are saved independently of manuscript data. The experiment remains on
+experiment/assistant-bridge; stable master and installed stable Verse are intact.
+The native executable-picker selection and custom path survived relaunch. A live
+custom-path check returned Connected; restoring automatic detection and checking
+again also returned Connected. The test app is open with automatic detection.

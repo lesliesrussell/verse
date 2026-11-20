@@ -6716,6 +6716,7 @@ dependencies = [
  "chrono",
  "gpui",
  "gpui-component",
+ "libc",
  "ratatui-core",
  "serde",
  "serde_json",
