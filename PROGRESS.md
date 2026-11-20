@@ -879,3 +879,22 @@ insertions/deletions and bounded large comparisons. An isolated native library
 verified visual alignment, word highlights, shared rhyme letters, full-context
 preview and adoption followed by undo to the unchanged original. No rehearsal or
 recording features added.
+
+## 2026-11-20 — assistant bridge experiment (separate branch)
+
+All existing app changes were committed before branching. Master checkpoint
+f42d0ef includes the scratch comparison work; ignored macOS .DS_Store housekeeping.
+Created experiment/assistant-bridge and kept the stable installed Verse intact.
+
+Added an explicit task interface for installed Codex and Claude Code CLIs. The
+writer chooses a passage/line or whole draft and reviews optional wording in the
+existing scratch comparison. No automatic edits or background assistant calls.
+Subprocesses run in temporary workspaces with structured output, restricted
+provider options, bounded pipes, process-group cancellation, deadlines and stale
+snapshot guards. Errors do not print private command logs. A separate Verse
+Assistant Test app uses a synthetic-only isolated library. See
+ASSISTANT-EXPERIMENT.md for scope, usage and provider limitations.
+
+130 offline tests pass and both synthetic live provider tests passed. Native
+checks covered both providers, explicit scope, keyboard send/dismissal and
+response-to-scratch comparison while preserving the original text. No merge.

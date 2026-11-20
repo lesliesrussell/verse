@@ -579,7 +579,9 @@ pub fn library_path() -> PathBuf {
     }
     #[cfg(not(feature = "workflow-test"))]
     {
-        if let Some(path) = std::env::var_os("VERSE_LIBRARY") {
+        if let Some(path) =
+            std::env::var_os("VERSE_LIBRARY").filter(|_| !cfg!(feature = "assistant-experiment"))
+        {
             return path.into();
         }
         let home = std::env::var_os("HOME")
@@ -595,7 +597,11 @@ pub fn library_path() -> PathBuf {
         let base = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join(".local/share"));
-        base.join("Verse/library.json")
+        base.join(if cfg!(feature = "assistant-experiment") {
+            "Verse Assistant Test/library.json"
+        } else {
+            "Verse/library.json"
+        })
     }
 }
 

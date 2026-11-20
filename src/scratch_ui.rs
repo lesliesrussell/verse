@@ -194,7 +194,7 @@ impl Verse {
         let id = self.drafts[self.active].scratches[i].id.clone();
         self.audition_scratch(&id, w, cx);
     }
-    fn audition_scratch(&mut self, id: &str, w: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn audition_scratch(&mut self, id: &str, w: &mut Window, cx: &mut Context<Self>) {
         self.capture(cx);
         self.save();
         self.pending_scratch = None;

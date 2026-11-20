@@ -5,6 +5,7 @@ edition = "2024"
 
 [features]
 workflow-test = []
+assistant-experiment = []
 
 [dependencies]
 gpui = "=0.2.2"
@@ -15,6 +16,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 unicode-segmentation = "1"
 anyhow = "1"
+libc = "0.2"
 chrono = "0.4"
 tempfile = "3"
 uuid = { version = "1", features = ["v4"] }
