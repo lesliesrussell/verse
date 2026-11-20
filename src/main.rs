@@ -18,6 +18,7 @@ mod preferences;
 mod prose;
 mod replace_ui;
 mod rhyme_picker;
+mod scratch_compare;
 mod scratch_ui;
 mod scratches;
 mod song_metadata;
@@ -94,6 +95,7 @@ struct Verse {
     scratch_name: Entity<InputState>,
     scratch_search: Entity<InputState>,
     scratch_view: Option<scratch_ui::ScratchView>,
+    scratch_context: bool,
     pending_scratch: Option<scratch_ui::ScratchPicker>,
     title: Entity<InputState>,
     query: Entity<InputState>,
@@ -284,6 +286,7 @@ impl Verse {
             scratch_name: scratch_name.clone(),
             scratch_search: scratch_search.clone(),
             scratch_view: None,
+            scratch_context: false,
             pending_scratch: None,
             title: title.clone(),
             query: query.clone(),

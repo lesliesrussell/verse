@@ -202,6 +202,7 @@ impl Verse {
         let Some(s) = d.scratches.iter().find(|s| s.id == id) else {
             return;
         };
+        self.scratch_context = false;
         let preview = s.preview(&d.body);
         let body = d.body.clone();
         self.scratch_view = None;
@@ -322,10 +323,15 @@ impl Verse {
                 .child(chip("return-scratch","Return to current ⌘↵").on_click(cx.listener(|t,_,w,c|t.return_scratch(w,c))))
                 .when(editing,|d|d.child(chip("save-scratch","Save scratch ⌘S").on_click(cx.listener(|t,_,_,c|t.save_scratch(c)))))
                 .when(editing,|d|{let id=id.clone();d.child(chip("audition-scratch","Audition").on_click(cx.listener(move|t,_,w,c|t.audition_scratch(&id,w,c))))})
+                .when(!editing && !conflict,|d|d.child(chip("scratch-context",if self.scratch_context {"Compare passages"}else{"Show in context"}).on_click(cx.listener(|t,_,_,c|{t.scratch_context=!t.scratch_context;c.notify()}))))
                 .when(!editing && !conflict,|d|d.child(chip("keep-scratch","Keep ⌘⇧↵").on_click(cx.listener(|t,_,w,c|t.keep_scratch(w,c)))))
                 .when(!editing,|d|{let id=id.clone();d.child(chip("edit-scratch","Edit scratch").on_click(cx.listener(move|t,_,w,c|t.edit_scratch(&id,w,c))))}))
             .when(editing,|d|d.child(label(if s.ready{"Ready · saved separately"}else{"Working alternative · ⌘S marks ready"})).child(label(context_before)))
-            .when(!conflict,|d|d.child(Input::new(&self.scratch_editor).appearance(false).h_full().font_family(self.preferences.resolved_family(&self.manuscript_fonts).to_owned()).text_size(px(self.preferences.font_size as f32)).line_height(relative(self.preferences.line_height())).disabled(!editing || !self.store.can_write() || self.drafts[self.active].archived)))
+            .when(!conflict && (editing || self.scratch_context),|d|d.child(Input::new(&self.scratch_editor).appearance(false).h_full().font_family(self.preferences.resolved_family(&self.manuscript_fonts).to_owned()).text_size(px(self.preferences.font_size as f32)).line_height(relative(self.preferences.line_height())).disabled(!editing || !self.store.can_write() || self.drafts[self.active].archived)))
+            .when(!editing && !conflict && !self.scratch_context, |d| {
+                let original = if let ScratchView::Audition {body,range,..} = view { body.get(range.clone()).unwrap_or(s.original()) } else { s.original() };
+                d.child(self.compare_scratch_passages(original, &s.text))
+            })
             .when(editing,|d|d.child(label(context_after)))
             .when(conflict,|d|d.child(label("The original passage changed. Return and select the intended replacement, then reopen this alternative. Nothing will be overwritten automatically."))
                 .child(chip("retarget-scratch","Preview over current selection").on_click(cx.listener(|t,_,w,c|t.retarget_scratch(w,c))))
@@ -420,5 +426,146 @@ impl Verse {
                             .on_click(cx.listener(|t, _, w, c| t.cancel_scratch_picker(w, c))),
                     ),
             ))
+    }
+}
+
+impl Verse {
+    fn compare_scratch_passages(&self, original: &str, alternative: &str) -> Div {
+        let dictionary = dictionary();
+        let left = dictionary.analyze(original);
+        let right = dictionary.analyze(alternative);
+        // Analyze both passages together so A means the same sound on both sides.
+        let combined = format!("{original}\n\n{alternative}");
+        let annotations =
+            dictionary.gutter_with_readings(&combined, &dictionary.analyze(&combined), &[]);
+        let offset = original.split('\n').count() + 1;
+        let totals = |document: &words::Document| {
+            let min: usize = document.lines.iter().map(|l| l.min).sum();
+            let max: usize = document.lines.iter().map(|l| l.max).sum();
+            let estimated = document.lines.iter().any(|l| l.estimated > 0);
+            let count = if min == max {
+                min.to_string()
+            } else {
+                format!("{min}–{max}")
+            };
+            format!(
+                "{} words · {}{count} syllables",
+                document.words,
+                if estimated { "~" } else { "" }
+            )
+        };
+        let a: Vec<_> = original.split('\n').collect();
+        let b: Vec<_> = alternative.split('\n').collect();
+        let rows = scratch_compare::rows(original, alternative);
+        let column = |text: Option<&str>,
+                      changes: &[Range<usize>],
+                      annotation: Option<&words::GutterAnnotation>| {
+            let highlights = changes
+                .iter()
+                .cloned()
+                .map(|range| {
+                    (
+                        range,
+                        HighlightStyle {
+                            background_color: Some(rgb(theme::palette().selection).into()),
+                            color: Some(rgb(theme::palette().focus).into()),
+                            font_weight: Some(FontWeight::BOLD),
+                            ..Default::default()
+                        },
+                    )
+                })
+                .collect::<Vec<_>>();
+            div()
+                .flex_1()
+                .min_w_0()
+                .p_3()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .when(text.is_none(), |d| d.bg(rgb(theme::palette().recessed)))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(theme::palette().accent))
+                        .child(
+                            annotation
+                                .map(|v| format!("SY {} · SC {}", v.syllables, v.scheme))
+                                .unwrap_or_default(),
+                        ),
+                )
+                .child(
+                    div()
+                        .font_family(
+                            self.preferences
+                                .resolved_family(&self.manuscript_fonts)
+                                .to_owned(),
+                        )
+                        .text_size(px(self.preferences.font_size as f32))
+                        .line_height(relative(1.5))
+                        .child(
+                            StyledText::new(text.unwrap_or("").to_owned())
+                                .with_highlights(highlights),
+                        ),
+                )
+        };
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .gap_3()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(label("CURRENT PASSAGE"))
+                            .child(label(totals(&left))),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(label("ALTERNATIVE"))
+                            .child(label(totals(&right))),
+                    ),
+            )
+            .child(label(
+                "Dictionary estimates · SY syllables · SC shared end-rhyme groups · ~ uncertain",
+            ))
+            .when(original == alternative, |d| {
+                d.child(label("These passages are identical."))
+            })
+            .child(
+                div()
+                    .id("scratch-side-by-side")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .children(rows.iter().enumerate().map(|(i, row)| {
+                        div()
+                            .id(("scratch-compare-row", i))
+                            .flex()
+                            .border_b_1()
+                            .border_color(rgb(theme::palette().border))
+                            .child(column(
+                                row.left.map(|n| a[n]),
+                                &row.removed,
+                                row.left
+                                    .and_then(|n| annotations.get(n))
+                                    .and_then(Option::as_ref),
+                            ))
+                            .child(column(
+                                row.right.map(|n| b[n]),
+                                &row.added,
+                                row.right
+                                    .and_then(|n| annotations.get(offset + n))
+                                    .and_then(Option::as_ref),
+                            ))
+                    })),
+            )
     }
 }

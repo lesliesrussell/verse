@@ -862,3 +862,20 @@ scrolling and visible thumb dragging on the outer right, with text/chords/gutter
 aligned. Updated and reopened /Applications/Verse.app. Manuscript bodies,
 annotations and preferences unchanged; previous versions preserved. The app's
 normal Writing session snapshot was added on reopening.
+
+## 2026-11-20 — scratch passage comparison
+
+Scratch auditions now open a read-only side-by-side comparison of the resolved
+current passage and its alternative. Line alignment preserves inserted/deleted
+rows; Unicode word/punctuation changes are highlighted. Dictionary syllable
+estimates and passage totals appear on both sides. End-rhyme groups are computed
+jointly so letters refer to the same sound across both passages. These are local
+passage estimates rather than the full manuscript's rhyme scheme or custom
+pronunciation overrides. Show in context retains the previous full-draft preview.
+Keep, conflict handling, history and undo retain the existing adoption path.
+
+122 offline tests pass, including Unicode highlights, repeated-line alignment,
+insertions/deletions and bounded large comparisons. An isolated native library
+verified visual alignment, word highlights, shared rhyme letters, full-context
+preview and adoption followed by undo to the unchanged original. No rehearsal or
+recording features added.
