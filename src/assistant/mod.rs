@@ -1,10 +1,11 @@
 //! Explicit writing tasks. Responses are data; manuscript adoption stays in scratches.
 pub mod runner;
+pub mod setup;
 pub mod ui;
 use crate::library::Draft;
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Provider {
     #[default]
     Codex,

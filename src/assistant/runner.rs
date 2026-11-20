@@ -14,19 +14,9 @@ use std::{
 };
 const OUTPUT_LIMIT: usize = 1_048_576;
 pub fn executable(provider: Provider) -> Option<PathBuf> {
-    let name = provider.binary();
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let mut dirs = vec![
-        home.join(".local/bin"),
-        PathBuf::from("/opt/homebrew/bin"),
-        PathBuf::from("/usr/local/bin"),
-    ];
-    if let Some(path) = std::env::var_os("PATH") {
-        dirs.extend(std::env::split_paths(&path).filter(|p| p.is_absolute()));
-    }
-    dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
+    super::setup::detect(provider, &super::setup::Config::default())
+        .path()
+        .map(Path::to_path_buf)
 }
 fn command(provider: Provider, executable: &Path, workspace: &Path) -> Command {
     let mut c = Command::new(executable);
@@ -129,13 +119,86 @@ fn drain(
         out
     })
 }
+fn provider_failure(provider: Provider, diagnostic: &str, status: Option<i32>) -> String {
+    let text = diagnostic.to_lowercase();
+    let has = |patterns: &[&str]| patterns.iter().any(|pattern| text.contains(pattern));
+    if has(&[
+        "not logged in",
+        "authentication_error",
+        "authentication failed",
+        "unauthorized",
+        "login required",
+        "please log in",
+        "invalid_api_key",
+        "authentication required",
+    ]) {
+        let command = if provider == Provider::Codex {
+            "codex login"
+        } else {
+            "claude auth login"
+        };
+        return format!(
+            "{} needs sign-in. Run {command} in your terminal, then Test connection again.",
+            provider.label()
+        );
+    }
+    if has(&[
+        "rate_limit_error",
+        "usage limit",
+        "quota exceeded",
+        "insufficient credits",
+        "hit your limit",
+        "429 too many requests",
+    ]) {
+        return format!(
+            "{} reached an account usage limit. Check your account or wait, then Test connection again.",
+            provider.label()
+        );
+    }
+    if has(&[
+        "unexpected argument",
+        "unknown option",
+        "unrecognized option",
+    ]) {
+        return format!(
+            "This {} CLI version is not compatible. Update the CLI, then Test connection again.",
+            provider.label()
+        );
+    }
+    if has(&[
+        "could not resolve",
+        "connection refused",
+        "connection error",
+        "connect error",
+        "network error",
+        "connection timed out",
+    ]) {
+        return format!(
+            "Could not connect through {}. Check your network and CLI connection, then try again.",
+            provider.label()
+        );
+    }
+    format!(
+        "{} could not complete the request (exit {}). Check its CLI in your terminal, then try again.",
+        provider.label(),
+        status
+            .map(|c| c.to_string())
+            .unwrap_or_else(|| "unknown".into())
+    )
+}
 fn unwrap_claude(output: &str) -> Result<String> {
     let value: serde_json::Value = serde_json::from_str(output)
         .context("Claude Code returned an invalid response envelope")?;
-    ensure!(
-        value.get("is_error").and_then(|v| v.as_bool()) != Some(true),
-        "Claude Code could not complete the task. Check its sign-in or usage limit in your terminal."
-    );
+    if value.get("is_error").and_then(|v| v.as_bool()) == Some(true) {
+        bail!(
+            "{}",
+            provider_failure(
+                Provider::Claude,
+                value.get("result").and_then(|v| v.as_str()).unwrap_or(""),
+                None
+            )
+        );
+    }
     if let Some(v) = value.get("structured_output") {
         return Ok(v.to_string());
     }
@@ -160,6 +223,38 @@ pub fn run(provider: Provider, prompt: String, cancel: Arc<AtomicBool>) -> Resul
         cancel,
         Duration::from_secs(180),
     )
+}
+pub fn run_with_program(
+    provider: Provider,
+    executable: &Path,
+    prompt: String,
+    cancel: Arc<AtomicBool>,
+) -> Result<Reply> {
+    ensure!(!cancel.load(Ordering::Relaxed), "Canceled");
+    super::setup::validate_program(executable)?;
+    run_process(
+        provider,
+        executable,
+        prompt,
+        cancel,
+        Duration::from_secs(180),
+    )
+}
+pub fn test_connection(
+    provider: Provider,
+    executable: &Path,
+    cancel: Arc<AtomicBool>,
+) -> Result<()> {
+    let marker = format!("VERSE_CONNECTION_OK_{}", uuid::Uuid::new_v4());
+    let prompt = format!(
+        "This is a synthetic Verse connection check. No manuscript was supplied. Do not use tools, browse, or read files. Return ONLY JSON with commentary exactly \"{marker}\" and alternatives an empty array. No other content."
+    );
+    let reply = run_with_program(provider, executable, prompt, cancel)?;
+    ensure!(
+        reply.commentary == marker && reply.alternatives.is_empty(),
+        "The CLI responded but did not complete the connection check. Retry or update the CLI."
+    );
+    Ok(())
 }
 fn run_process(
     provider: Provider,
@@ -221,26 +316,11 @@ fn run_process(
     let out = stdout.join().unwrap_or_default();
     let err = stderr.join().unwrap_or_default();
     if !status.success() {
-        // Do not expose command logs, which can contain the prompt or account details.
-        let auth = String::from_utf8_lossy(&err).to_lowercase();
-        if auth.contains("auth")
-            || auth.contains("login")
-            || auth.contains("log in")
-            || auth.contains("sign in")
-        {
-            bail!(
-                "{} needs sign-in. Sign in using its CLI in your terminal, then try again.",
-                provider.label()
-            )
-        }
+        // Return only fixed messages: provider logs may echo private prompts.
         bail!(
-            "{} could not complete the task (exit {}). Check its CLI in your terminal; your manuscript is unchanged.",
-            provider.label(),
-            status
-                .code()
-                .map(|c| c.to_string())
-                .unwrap_or_else(|| "signal".into())
-        )
+            "{}",
+            provider_failure(provider, &String::from_utf8_lossy(&err), status.code())
+        );
     }
     written.context("Could not send the task to the assistant")?;
     ensure!(
@@ -336,6 +416,53 @@ mod tests {
         .unwrap_err()
         .to_string();
         assert!(error.contains("took more"));
+    }
+    #[test]
+    fn connection_errors_are_actionable_without_echoing_diagnostics() {
+        assert!(
+            provider_failure(Provider::Codex, "authentication required SECRET", Some(1))
+                .contains("codex login")
+        );
+        assert!(
+            provider_failure(Provider::Claude, "rate_limit_error SECRET", Some(1))
+                .contains("usage limit")
+        );
+        assert!(
+            provider_failure(
+                Provider::Claude,
+                "unknown option --safe-mode SECRET",
+                Some(1)
+            )
+            .contains("Update the CLI")
+        );
+        assert!(
+            provider_failure(Provider::Codex, "connection refused SECRET", Some(1))
+                .contains("network")
+        );
+        for text in [
+            "authentication required SECRET",
+            "quota exceeded SECRET",
+            "unknown option SECRET",
+            "other SECRET",
+        ] {
+            assert!(!provider_failure(Provider::Codex, text, Some(2)).contains("SECRET"));
+        }
+        assert!(
+            !provider_failure(
+                Provider::Codex,
+                "A poem about an author and a login",
+                Some(2)
+            )
+            .contains("needs sign-in")
+        );
+    }
+    #[test]
+    #[ignore = "requires signed-in CLIs; sends a synthetic nonce and no manuscript"]
+    fn live_connection_checks() {
+        for provider in [Provider::Codex, Provider::Claude] {
+            let program = executable(provider).unwrap();
+            test_connection(provider, &program, Arc::new(AtomicBool::new(false))).unwrap();
+        }
     }
     #[test]
     fn adapters_use_explicit_restrictions_and_no_prompt_arguments() {

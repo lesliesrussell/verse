@@ -13,6 +13,10 @@ pub(crate) struct Assistant {
     pub passage: Option<Passage>,
     pub reply: Option<Reply>,
     pub error: Option<String>,
+    setup: super::setup::Setup,
+    settings_open: bool,
+    testing: bool,
+    picking: bool,
     generation: u64,
     cancel: Arc<AtomicBool>,
     task: Option<Task<()>>,
@@ -25,6 +29,8 @@ impl Assistant {
         self.generation += 1;
         self.task = None;
         self.busy = false;
+        self.testing = false;
+        self.picking = false;
     }
 }
 impl Verse {
@@ -57,17 +63,53 @@ impl Verse {
         } else {
             selected
         };
-        match Passage::new(&self.drafts[self.active], body, range) {
-            Ok(p) => {
-                self.assistant.passage = Some(p);
-                self.assistant.error = None
-            }
-            Err(e) => {
-                self.notice = Some(e.to_string());
-                c.notify();
-                return;
+        if body
+            .get(range.clone())
+            .is_some_and(|text| text.trim().is_empty())
+        {
+            self.assistant.passage = None;
+            self.assistant.error = None;
+        } else {
+            match Passage::new(&self.drafts[self.active], body, range) {
+                Ok(p) => {
+                    self.assistant.passage = Some(p);
+                    self.assistant.error = None;
+                }
+                Err(e) => {
+                    self.notice = Some(e.to_string());
+                    c.notify();
+                    return;
+                }
             }
         }
+        self.assistant.setup.refresh();
+        self.assistant.provider = self.assistant.setup.config.preferred;
+        if self.assistant.setup.detected[self.assistant.provider as usize]
+            .path()
+            .is_none()
+            && self
+                .assistant
+                .setup
+                .config
+                .custom(self.assistant.provider)
+                .is_none()
+        {
+            let other = if self.assistant.provider == Provider::Codex {
+                Provider::Claude
+            } else {
+                Provider::Codex
+            };
+            if self.assistant.setup.detected[other as usize]
+                .path()
+                .is_some()
+            {
+                self.assistant.provider = other;
+            }
+        }
+        self.assistant.settings_open = self.assistant.passage.is_none()
+            || self.assistant.setup.detected[self.assistant.provider as usize]
+                .path()
+                .is_none();
         self.assistant.open = true;
         self.assistant.reply = None;
         self.assistant.whole_draft = false;
@@ -96,9 +138,12 @@ impl Verse {
         self.assistant.reply = None;
         self.assistant.error = None;
         if !self.assistant_current(c) {
-            self.assistant.error = Some(
-                "The manuscript changed. Reopen Ask an assistant to choose a fresh passage.".into(),
-            );
+            self.assistant.error = Some(if self.assistant.passage.is_none() {
+                "Select a nonempty passage, then reopen Ask an assistant to send a writing task."
+                    .into()
+            } else {
+                "The manuscript changed. Reopen Ask an assistant to choose a fresh passage.".into()
+            });
             c.notify();
             return;
         }
@@ -136,9 +181,12 @@ impl Verse {
             return;
         }
         if !self.assistant_current(c) {
-            self.assistant.error = Some(
-                "The manuscript changed. Reopen Ask an assistant to choose a fresh passage.".into(),
-            );
+            self.assistant.error = Some(if self.assistant.passage.is_none() {
+                "Select a nonempty passage, then reopen Ask an assistant to send a writing task."
+                    .into()
+            } else {
+                "The manuscript changed. Reopen Ask an assistant to choose a fresh passage.".into()
+            });
             c.notify();
             return;
         }
@@ -152,6 +200,16 @@ impl Verse {
                 return;
             }
         };
+        let program = match self.assistant.setup.detected[self.assistant.provider as usize].path() {
+            Some(path) => path.to_owned(),
+            None => {
+                self.assistant.settings_open = true;
+                self.assistant.error =
+                    Some("Choose a program or use Detect again in connection settings.".into());
+                c.notify();
+                return;
+            }
+        };
         self.assistant.cancel();
         self.assistant.reply = None;
         self.assistant.error = None;
@@ -161,10 +219,217 @@ impl Verse {
         let cancel = Arc::new(AtomicBool::new(false));
         self.assistant.cancel = cancel.clone();
         self.assistant.task=Some(c.spawn(async move|this,c|{
-   let result=c.background_executor().spawn(async move{super::runner::run(provider,prompt,cancel)}).await;
-   let _=this.update(c,|t,c|{if !t.assistant.open||t.assistant.generation!=generation{return}t.assistant.busy=false;match result{Ok(reply)=>{t.assistant.reply=Some(reply);if !t.assistant_current(c){t.assistant.error=Some("The manuscript changed. These proposals cannot be compared against it. Reopen to start a fresh task.".into());}},Err(e)=>t.assistant.error=Some(e.to_string())}c.notify();});
-  }));
+            let result=c.background_executor().spawn(async move{super::runner::run_with_program(provider,&program,prompt,cancel)}).await;
+            let _=this.update(c,|t,c|{
+                if !t.assistant.open || t.assistant.generation!=generation{return}
+                t.assistant.busy=false;
+                match result{
+                    Ok(reply)=>{
+                        t.assistant.setup.checks[provider as usize]=Some(Ok(()));
+                        t.assistant.reply=Some(reply);
+                        if !t.assistant_current(c){t.assistant.error=Some("The manuscript changed. These proposals cannot be compared against it. Reopen to start a fresh task.".into());}
+                    }
+                    Err(e)=>{
+                        let message=e.to_string();
+                        t.assistant.setup.checks[provider as usize]=Some(Err(message.clone()));
+                        t.assistant.error=Some(message);
+                    }
+                }
+                c.notify();
+            });
+        }));
         c.notify();
+    }
+    fn assistant_test_connection(&mut self, c: &mut Context<Self>) {
+        if self.assistant.busy || self.assistant.picking {
+            return;
+        }
+        let provider = self.assistant.provider;
+        let Some(program) = self.assistant.setup.detected[provider as usize]
+            .path()
+            .map(std::path::Path::to_path_buf)
+        else {
+            self.assistant.error =
+                Some("Choose the CLI program or install it, then use Detect again.".into());
+            c.notify();
+            return;
+        };
+        self.assistant.cancel();
+        self.assistant.error = None;
+        self.assistant.testing = true;
+        self.assistant.busy = true;
+        self.assistant.setup.checks[provider as usize] = None;
+        let generation = self.assistant.generation;
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.assistant.cancel = cancel.clone();
+        self.assistant.task = Some(c.spawn(async move |this, c| {
+            let result = c
+                .background_executor()
+                .spawn(async move { super::runner::test_connection(provider, &program, cancel) })
+                .await;
+            let _ = this.update(c, |t, c| {
+                if !t.assistant.open || t.assistant.generation != generation {
+                    return;
+                }
+                t.assistant.busy = false;
+                t.assistant.testing = false;
+                t.assistant.setup.checks[provider as usize] =
+                    Some(result.map_err(|e| e.to_string()));
+                c.notify();
+            });
+        }));
+        c.notify();
+    }
+    fn assistant_choose_program(&mut self, w: &mut Window, c: &mut Context<Self>) {
+        if self.assistant.picking {
+            return;
+        }
+        self.assistant.cancel();
+        self.assistant.error = None;
+        self.assistant.picking = true;
+        let provider = self.assistant.provider;
+        let generation = self.assistant.generation;
+        let paths = c.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(format!("Choose the {} CLI executable", provider.label()).into()),
+        });
+        c.spawn_in(w, async move |this, c| {
+            let result = paths.await;
+            let _ = this.update_in(c, |t, w, c| {
+                if !t.assistant.open
+                    || t.assistant.provider != provider
+                    || t.assistant.generation != generation
+                {
+                    return;
+                }
+                t.assistant.picking = false;
+                match result {
+                    Ok(Ok(Some(paths))) => {
+                        if let Some(path) = paths.into_iter().next() {
+                            match super::setup::validate_program(&path) {
+                                Ok(()) => {
+                                    t.assistant.setup.config.set_custom(provider, Some(path));
+                                    t.assistant.setup.config.preferred = provider;
+                                    t.assistant.setup.save();
+                                    t.assistant.setup.refresh();
+                                    t.assistant.reply = None;
+                                }
+                                Err(e) => t.assistant.error = Some(e.to_string()),
+                            }
+                        }
+                    }
+                    Ok(Ok(None)) => {}
+                    _ => {
+                        t.assistant.error =
+                            Some("The program picker could not open. Try again.".into())
+                    }
+                }
+                t.assistant_focus.focus(w);
+                c.notify();
+            });
+        })
+        .detach();
+        c.notify();
+    }
+    fn assistant_setup(&self, c: &mut Context<Self>) -> AnyElement {
+        let provider = self.assistant.provider;
+        let i = provider as usize;
+        let detected = &self.assistant.setup.detected[i];
+        let status = if self.assistant.testing && self.assistant.busy {
+            "Testing connection…".to_owned()
+        } else {
+            match &self.assistant.setup.checks[i] {
+                Some(Ok(())) => "Connected · writing response verified".into(),
+                Some(Err(error)) => error.clone(),
+                None => {
+                    if detected.path().is_some() {
+                        "Detected · connection not tested".into()
+                    } else {
+                        "Not detected".into()
+                    }
+                }
+            }
+        };
+        div()
+            .id("assistant-connection-settings")
+            .max_h(px(190.))
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(div().text_xs().child("CONNECTION"))
+            .child(status)
+            .child(div().text_xs().child(match detected {
+                super::setup::Detection::Found { path, custom } => format!(
+                    "{} · {}",
+                    if *custom {
+                        "Custom program"
+                    } else {
+                        "Automatically found"
+                    },
+                    path.display()
+                ),
+                super::setup::Detection::Missing(message) => message.clone(),
+            }))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_1()
+                    .child(
+                        floating::chip(
+                            "assistant-test-connection",
+                            if self.assistant.testing {
+                                "Testing…"
+                            } else {
+                                "Test connection"
+                            },
+                        )
+                        .on_click(c.listener(|t, _, _, c| t.assistant_test_connection(c))),
+                    )
+                    .child(
+                        floating::chip("assistant-choose-program", "Choose program…")
+                            .on_click(c.listener(|t, _, w, c| t.assistant_choose_program(w, c))),
+                    )
+                    .child(
+                        floating::chip("assistant-detect-again", "Detect again").on_click(
+                            c.listener(|t, _, _, c| {
+                                t.assistant.cancel();
+                                t.assistant.setup.refresh();
+                                t.assistant.setup.checks = [None, None];
+                                t.assistant.error = None;
+                                c.notify()
+                            }),
+                        ),
+                    )
+                    .when(
+                        self.assistant.setup.config.custom(provider).is_some(),
+                        |d| {
+                            d.child(
+                                floating::chip("assistant-use-auto", "Use automatic detection")
+                                    .on_click(c.listener(|t, _, _, c| {
+                                        t.assistant.cancel();
+                                        let provider = t.assistant.provider;
+                                        t.assistant.setup.config.set_custom(provider, None);
+                                        t.assistant.setup.save();
+                                        t.assistant.setup.refresh();
+                                        t.assistant.reply = None;
+                                        t.assistant.error = None;
+                                        c.notify()
+                                    })),
+                            )
+                        },
+                    ),
+            )
+            .child(div().text_xs().child(
+                "Test sends a synthetic message using your CLI account; no manuscript is sent.",
+            ))
+            .when_some(self.assistant.setup.warning.clone(), |d, message| {
+                d.child(message)
+            })
+            .into_any_element()
     }
     fn assistant_scratch(&mut self, index: usize, w: &mut Window, c: &mut Context<Self>) {
         if !self.can_edit_manuscript() || !self.assistant_current(c) {
@@ -212,7 +477,8 @@ impl Verse {
         self.audition_scratch(&id, w, c);
     }
     pub(crate) fn assistant_popup(&self, c: &mut Context<Self>) -> AnyElement {
-        let p = self.assistant.passage.as_ref().unwrap();
+        let p = self.assistant.passage.as_ref();
+        let text = p.map(Passage::text).unwrap_or("");
         let current = self.assistant_current(c);
         let surface =
             floating::surface()
@@ -237,6 +503,14 @@ impl Verse {
                         .items_center()
                         .child("Ask an assistant")
                         .child(
+                            floating::chip("assistant-settings", "⚙").on_click(c.listener(
+                                |t, _, _, c| {
+                                    t.assistant.settings_open = !t.assistant.settings_open;
+                                    c.notify()
+                                },
+                            )),
+                        )
+                        .child(
                             floating::chip("assistant-close", "×")
                                 .on_click(c.listener(|t, _, w, c| t.close_assistant(w, c))),
                         ),
@@ -257,6 +531,8 @@ impl Verse {
                                     move |t, _, _, c| {
                                         t.assistant.cancel();
                                         t.assistant.provider = provider;
+                                        t.assistant.setup.config.preferred = provider;
+                                        t.assistant.setup.save();
                                         t.assistant.reply = None;
                                         t.assistant.error = None;
                                         c.notify()
@@ -265,7 +541,10 @@ impl Verse {
                             }),
                     ),
                 )
-                .child(
+                .when(self.assistant.settings_open, |d| {
+                    d.child(self.assistant_setup(c))
+                })
+                .when(p.is_some(), |d| d.child(
                     div()
                         .flex()
                         .gap_1()
@@ -285,13 +564,13 @@ impl Verse {
                                 "assistant-show-passage",
                                 format!(
                                     "{} {} · {} characters · {}",
-                                    p.text().lines().count(),
-                                    if p.text().lines().count() == 1 {
+                                    text.lines().count(),
+                                    if text.lines().count() == 1 {
                                         "line"
                                     } else {
                                         "lines"
                                     },
-                                    p.text().chars().count(),
+                                    text.chars().count(),
                                     if self.assistant.show_passage {
                                         "hide"
                                     } else {
@@ -304,7 +583,7 @@ impl Verse {
                                 c.notify()
                             })),
                         ),
-                )
+                ))
                 .when(self.assistant.show_passage, |d| {
                     d.child(
                         div()
@@ -312,9 +591,10 @@ impl Verse {
                             .max_h(px(110.))
                             .overflow_y_scroll()
                             .text_xs()
-                            .child(p.text().to_owned()),
+                            .child(text.to_owned()),
                     )
                 })
+                .when(p.is_none(),|d|d.child(div().text_xs().child("Connection setup works without a manuscript. Select a passage before sending a writing task.")))
                 .child(
                     Input::new(&self.assistant_input)
                         .appearance(false)
@@ -336,10 +616,11 @@ impl Verse {
                             .on_click(c.listener(|t, _, _, c| t.ask_assistant(c))),
                         )
                         .when(self.assistant.busy, |d| {
-                            d.child(floating::chip("assistant-cancel", "Cancel task").on_click(
+                            d.child(floating::chip("assistant-cancel", if self.assistant.testing {"Cancel test"}else{"Cancel task"}).on_click(
                                 c.listener(|t, _, _, c| {
+                                    let testing=t.assistant.testing;
                                     t.assistant.cancel();
-                                    t.assistant.error = Some("Task canceled.".into());
+                                    t.assistant.error = Some(if testing {"Connection test canceled."} else {"Task canceled."}.into());
                                     c.notify()
                                 }),
                             ))
@@ -392,7 +673,10 @@ impl Verse {
                 MouseButton::Left,
                 c.listener(|t, _, w, c| t.close_assistant(w, c)),
             )
-            .child(floating::at(self.popup_anchor(p.range.start, c), surface))
+            .child(floating::at(
+                self.popup_anchor(p.map_or(self.editor.read(c).cursor(), |p| p.range.start), c),
+                surface,
+            ))
             .into_any_element()
     }
 }

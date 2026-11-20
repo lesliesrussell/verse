@@ -62,3 +62,32 @@ CLI adapters were checked against local help for Codex 0.169.0 and Claude Code
 2.1.325. Official Codex configuration guidance:
 https://learn.chatgpt.com/docs/config-file/config-basic
 These interfaces can change; provider errors remain visible and retryable.
+
+## Connection setup
+
+The gear opens connection settings. Verse detects executable CLIs in PATH and
+common Homebrew, user-local, npm-global, Volta and pnpm locations. It can select
+an available provider when the preferred CLI is absent. Detection reads filesystem
+metadata only; it does not sign in, launch a CLI or contact a provider.
+
+Test connection sends a synthetic nonce through the same restricted adapter and
+validates a structured response. No manuscript, title or writing task is included.
+It uses the CLI's configured account and can consume account usage. Detected and
+Connected are separate states. Successful writing requests also verify the
+connection. Cancellation and errors remain actionable; sign-in, usage-limit,
+version and network failures have fixed messages without private command logs.
+
+Choose program opens the native executable picker. A custom executable takes
+precedence and never silently falls back if missing or invalid. Use automatic
+detection clears that override; Detect again refreshes local discovery. Custom
+paths and the preferred provider are atomically saved in assistant-settings.json
+beside this app's library, separate from exported manuscript preferences. No
+credentials or connection-test responses are saved there. Connection setup is
+available from an empty draft as well as a selected passage.
+
+Connection setup validation: 133 offline tests pass, including executable-bit
+checks, custom path precedence, settings round trips without touching manuscript
+data, and redacted/actionable failure classification. Live nonce checks passed
+for both providers. Native checks verified automatic detection, the executable
+picker, a successful custom-program connection, persistence after relaunch, and
+returning to automatic detection.
