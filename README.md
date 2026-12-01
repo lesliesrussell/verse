@@ -237,14 +237,6 @@ Audio recording, AI suggestions,
 and collaboration remain unfinished. This is an active development
 build, not a production release. See [PROGRESS.md](PROGRESS.md).
 
-## Inspiration
-
-[Songcraft](https://songcraft.io/) inspired keeping writing and rhythm tools
-together. [MasterWriter](https://masterwriter.com/songwriters/) inspired a quiet
-word desk for collecting possibilities. [LyricStudio](https://lyricstudio.net/)
-was also reviewed, though its page did not expose readable content to the research
-tool. The sample writing is original.
-
 ## Verify
 
 ```sh
