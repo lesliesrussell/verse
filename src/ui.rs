@@ -649,7 +649,6 @@ impl Verse {
             .is_focused(window);
         let tags = catalog::tag_counts(&self.drafts, self.catalog_scope);
         div().id("library-sidebar").w(px(240.)).flex_shrink_0().min_h_0().overflow_y_scroll().p_5().flex().flex_col().gap_3().bg(rgb(theme::palette().recessed)).border_r_1().border_color(rgb(theme::palette().border))
-            .child(label("YOUR WRITING ROOM"))
             .child(div().flex().items_center().justify_between().child(div().text_2xl().child(self.selected_collection().map(|s|s.title.as_str()).unwrap_or(self.catalog_scope.label()).to_owned())).child(label(visible.len().to_string())))
             .child(div().key_context("CatalogSearch").child(Input::new(&self.library_search)))
             .child(label("↑ ↓ choose · Return open · Esc write"))
