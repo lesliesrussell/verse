@@ -212,9 +212,12 @@ current line or a passage selected before opening the inspector. These use
 bundled English pronunciations; unknown words have estimated counts and no
 invented phonetic matches.
 
-Optional forms include free verse, an English 5/7/5 practice, an English sonnet,
-villanelle, sestina, and custom syllable/stanza/rhyme templates. Click a guide
-row to visit its line. Personal readings, meter, and form choices save with each
+Optional forms include free verse, an English 5/7/5 practice, English,
+Petrarchan, and Spenserian sonnets, villanelle, sestina, and custom
+syllable/stanza/rhyme templates. Sonnet guides add a neutral "Turn" note where
+the volta usually falls. Villanelle refrains may vary, and sestina end-words may
+change by a short ending (sun/suns); both still count as returning. The sestina
+sets no syllable count. Click a guide row to visit its line. Personal readings, meter, and form choices save with each
 draft and version. Templates invite exploration, not authoritative scansion.
 Form references: Academy of American Poets on the
 [sonnet](https://poets.org/glossary/sonnet),

@@ -234,6 +234,28 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
             aligned: Some(actual == stanzas),
         });
     }
+    // verse-8x3
+    // The turn is a note, never graded: `aligned: None` renders as a neutral "…".
+    let turns: &[(usize, &str, &str)] = match p.form {
+        Form::Petrarchan => &[(8, "Turn · after line 8", "The volta: octave poses, sestet answers or shifts.")],
+        Form::Sonnet => &[
+            (8, "Turn · near line 9", "Many English sonnets shift here, after the second quatrain."),
+            (12, "Turn · couplet", "The couplet often carries the conclusion."),
+        ],
+        Form::Spenserian => &[
+            (8, "Turn · near line 9", "A shift often arrives with the third quatrain."),
+            (12, "Turn · couplet", "The couplet often carries the conclusion."),
+        ],
+        _ => &[],
+    };
+    for (i, label, detail) in turns {
+        checks.push(Check {
+            row: row_at(*i),
+            label: (*label).into(),
+            detail: (*detail).into(),
+            aligned: None,
+        });
+    }
     for (i, target) in counts.iter().enumerate() {
         let line = analysis.lines.get(i);
         checks.push(Check {
@@ -455,6 +477,30 @@ mod tests {
         assert_eq!(varied.aligned, Some(true));
         assert!(varied.detail.starts_with("Varied refrain"));
         assert_eq!(refrain("Something else entirely").aligned, Some(false));
+    }
+    // verse-8x3
+    #[test]
+    fn sonnet_turns_are_neutral_notes_at_the_right_lines() {
+        let body = "red\nmoon\ntree\ndog\npie\nsun\ncat\nowl\nfish\nbear\nwolf\nhen\ngoat\npig";
+        let a = dictionary().analyze(body);
+        let mut p = Poetics::default();
+        for (form, labels) in [
+            (Form::Petrarchan, vec!["Turn · after line 8"]),
+            (Form::Sonnet, vec!["Turn · near line 9", "Turn · couplet"]),
+            (Form::Spenserian, vec!["Turn · near line 9", "Turn · couplet"]),
+        ] {
+            p.form = form;
+            let turns: Vec<_> = report(dictionary(), body, &a, &p)
+                .checks
+                .into_iter()
+                .filter(|c| c.label.starts_with("Turn"))
+                .collect();
+            assert_eq!(turns.iter().map(|c| c.label.as_str()).collect::<Vec<_>>(), labels);
+            assert!(turns.iter().all(|c| c.aligned.is_none()));
+        }
+        assert_eq!(report(dictionary(), body, &a, &p).checks.iter().find(|c| c.label == "Turn · near line 9").unwrap().row, Some(8));
+        p.form = Form::Villanelle;
+        assert!(!report(dictionary(), body, &a, &p).checks.iter().any(|c| c.label.starts_with("Turn")));
     }
     // verse-yxr
     #[test]
