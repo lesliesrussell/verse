@@ -57,15 +57,21 @@ pub enum Form {
     Free,
     Haiku,
     Sonnet,
+    // verse-yxr
+    Petrarchan,
+    Spenserian,
     Villanelle,
     Sestina,
     Custom,
 }
 impl Form {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Free,
         Self::Haiku,
         Self::Sonnet,
+        // verse-yxr
+        Self::Petrarchan,
+        Self::Spenserian,
         Self::Villanelle,
         Self::Sestina,
         Self::Custom,
@@ -75,6 +81,9 @@ impl Form {
             Self::Free => "Free",
             Self::Haiku => "5/7/5",
             Self::Sonnet => "Sonnet",
+            // verse-yxr
+            Self::Petrarchan => "Petrarchan",
+            Self::Spenserian => "Spenserian",
             Self::Villanelle => "Villanelle",
             Self::Sestina => "Sestina",
             Self::Custom => "Custom",

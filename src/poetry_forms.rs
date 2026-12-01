@@ -87,6 +87,24 @@ fn normalized(text: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+// verse-yxr
+/// The Petrarchan sestet is CDECDE or CDCDCD: choose CDCDCD when line 11
+/// already rhymes with line 9, otherwise CDECDE.
+fn petrarchan_sestet(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -> &'static str {
+    let gutter = dict.gutter_with_readings(body, analysis, &p.readings);
+    let scheme = |i: usize| {
+        let row = analysis.lines.get(i)?.number - 1;
+        gutter
+            .get(row)?
+            .as_ref()
+            .map(|g| g.scheme.clone())
+            .filter(|s| s != "—")
+    };
+    match (scheme(8), scheme(10)) {
+        (Some(a), Some(b)) if a == b => "CDCDCD",
+        _ => "CDECDE",
+    }
+}
 // verse-pi1
 /// End-words match when equal or when they share a stem of at least three
 /// letters and differ only by a short ending (sun/suns, love/loving).
@@ -138,6 +156,28 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
             "ABABCDCDEFEFGG".chars().collect(),
             14,
             "English sonnet template · three quatrains and a couplet.",
+        ),
+        // verse-yxr
+        Form::Petrarchan => {
+            let sestet = petrarchan_sestet(dict, body, analysis, p);
+            (
+                vec![10; 14],
+                vec![8, 6],
+                format!("ABBAABBA{sestet}").chars().collect(),
+                14,
+                if sestet == "CDCDCD" {
+                    "Petrarchan sonnet template · octave ABBAABBA, sestet CDCDCD · the turn falls after line 8."
+                } else {
+                    "Petrarchan sonnet template · octave ABBAABBA, sestet CDECDE (CDCDCD also fits) · the turn falls after line 8."
+                },
+            )
+        }
+        Form::Spenserian => (
+            vec![10; 14],
+            vec![4, 4, 4, 2],
+            "ABABBCBCCDCDEE".chars().collect(),
+            14,
+            "Spenserian sonnet template · interlocked quatrains and a couplet.",
         ),
         Form::Villanelle => (
             vec![],
@@ -415,6 +455,37 @@ mod tests {
         assert_eq!(varied.aligned, Some(true));
         assert!(varied.detail.starts_with("Varied refrain"));
         assert_eq!(refrain("Something else entirely").aligned, Some(false));
+    }
+    // verse-yxr
+    #[test]
+    fn sonnet_variants_use_their_own_rhyme_schemes() {
+        let mut p = Poetics::default();
+        let body = "red\nmoon\ntree\ndog\npie\nsun\ncat\nowl\nfish\nbear\nwolf\nhen\ngoat\npig";
+        let a = dictionary().analyze(&body);
+        let rhymes = |p: &Poetics| -> String {
+            report(dictionary(), &body, &a, p)
+                .checks
+                .iter()
+                .filter(|c| c.label.contains("· rhyme "))
+                .filter_map(|c| c.label.chars().last())
+                .collect()
+        };
+        p.form = Form::Spenserian;
+        assert_eq!(rhymes(&p), "ABABBCBCCDCDEE");
+        p.form = Form::Petrarchan;
+        assert_eq!(rhymes(&p), "ABBAABBACDECDE");
+        let r = report(dictionary(), &body, &a, &p);
+        assert!(r.checks.iter().any(|c| c.label == "Stanza lengths" && c.detail.ends_with("template 8 / 6")));
+    }
+    #[test]
+    fn petrarchan_sestet_follows_a_cdcdcd_draft() {
+        let mut p = Poetics::default();
+        p.form = Form::Petrarchan;
+        let mut lines = vec!["x"; 8];
+        lines.extend(["light", "moon", "night", "June", "bright", "tune"]);
+        let body = lines.join("\n");
+        let a = dictionary().analyze(&body);
+        assert!(report(dictionary(), &body, &a, &p).summary.contains("CDCDCD"));
     }
     // verse-pi1
     #[test]
