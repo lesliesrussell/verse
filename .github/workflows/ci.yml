@@ -1,0 +1,53 @@
+# verse-52y
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos:
+    name: Check (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  windows:
+    name: Build (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --locked
+      - name: Test
+        run: cargo test --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/Verse | Out-Null
+          Copy-Item target/release/verse.exe dist/Verse/Verse.exe
+          Copy-Item assets/CMUDICT-LICENSE, assets/CC-BY-SA-4.0.txt, assets/ENGLISH-FREQUENCY-NOTICE.txt, assets/fonts/OFL-CourierPrime.txt dist/Verse/
+          Compress-Archive -Path dist/Verse -DestinationPath dist/Verse-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Verse-windows-x86_64
+          path: dist/Verse-windows-x86_64.zip
+          if-no-files-found: error

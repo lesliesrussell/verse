@@ -1,3 +1,5 @@
+// verse-52y
+#![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 mod catalog;
 mod chord_entry;
 mod chord_layer;
@@ -1098,7 +1100,9 @@ impl Verse {
             },
             format,
         );
+        // verse-52y
         let directory = std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| std::path::PathBuf::from("."));
         let path = cx.prompt_for_new_path(&directory, Some(&filename));

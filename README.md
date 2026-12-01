@@ -15,6 +15,11 @@ cargo run
 Build a Finder-launchable macOS bundle with `scripts/bundle-macos.sh`, then open
 `target/Verse.app`. The bundle is a local development build, unsigned.
 
+GitHub Actions (`.github/workflows/ci.yml`) checks formatting, lints and tests on
+macOS, and builds a Windows release on every push, uploading `Verse-windows-x86_64.zip`
+as an artifact. The Windows build is unsigned and has not yet been run on Windows;
+the app has so far been used only on macOS.
+
 Create songs or poems in the sidebar, edit the title and text, and enter focus
 mode to hide the side panels. The library scrolls as it grows. Changes save to
 `~/Library/Application Support/Verse/library.json` using an atomic replacement.
