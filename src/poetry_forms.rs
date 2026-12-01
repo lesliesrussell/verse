@@ -87,6 +87,30 @@ fn normalized(text: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+// verse-pi1
+/// End-words match when equal or when they share a stem of at least three
+/// letters and differ only by a short ending (sun/suns, love/loving).
+fn same_word(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    let stem = a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count();
+    stem >= 3 && a.chars().count() - stem <= 3 && b.chars().count() - stem <= 3
+}
+/// Contemporary villanelles often vary refrains: a line still echoes its
+/// source when it ends on the same word or keeps at least half its words.
+fn refrain_echoes(line: &str, source: &str) -> bool {
+    let words = |s: &str| -> Vec<String> { s.split_whitespace().map(str::to_string).collect() };
+    let (a, b) = (words(line), words(source));
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    if a.last().zip(b.last()).is_some_and(|(x, y)| same_word(x, y)) {
+        return true;
+    }
+    let shared = a.iter().filter(|w| b.contains(w)).count();
+    shared * 2 >= a.len().max(b.len())
+}
 pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -> Report {
     let parsed = custom(&p.custom_counts, &p.custom_rhyme).unwrap_or(Custom {
         counts: vec![],
@@ -216,13 +240,23 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
         for (i, source) in [(5, 0), (8, 2), (11, 0), (14, 2), (17, 0), (18, 2)] {
             let at = row_at(i);
             let base = row_at(source);
+            // verse-pi1
+            let texts = at
+                .zip(base)
+                .map(|(a, b)| (normalized(lines[a].text), normalized(lines[b].text)));
+            let exact = texts.as_ref().map(|(a, b)| a == b);
+            let varied = texts
+                .as_ref()
+                .is_some_and(|(a, b)| a != b && refrain_echoes(a, b));
             checks.push(Check {
                 row: at,
                 label: format!("Line {} · refrain", i + 1),
-                detail: format!("Return to the words of line {}", source + 1),
-                aligned: at
-                    .zip(base)
-                    .map(|(a, b)| normalized(lines[a].text) == normalized(lines[b].text)),
+                detail: if varied {
+                    format!("Varied refrain · still echoes line {}", source + 1)
+                } else {
+                    format!("Return to the words of line {}", source + 1)
+                },
+                aligned: exact.map(|e| e || varied),
             });
         }
     }
@@ -254,9 +288,10 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
                     detail: word
                         .map(|w| format!("Return to “{w}”"))
                         .unwrap_or_else(|| format!("Choose end-word {} in stanza 1", source + 1)),
+                    // verse-pi1
                     aligned: word
                         .zip(endings.get(i).and_then(Option::as_ref))
-                        .map(|(a, b)| a == b),
+                        .map(|(a, b)| same_word(a, b)),
                 });
             }
         }
@@ -270,7 +305,7 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
             .join(" ");
         let present: std::collections::HashSet<_> = envoi.split_whitespace().collect();
         let baseline: Vec<_> = endings.iter().take(6).filter_map(Option::as_ref).collect();
-        checks.push(Check{row:row_at(36),label:"Envoi · all six words".into(),detail:"Bring all six original end-words into the final three lines; E / C / A or A / C / E at the ends.".into(),aligned:(baseline.len()==6&&analysis.lines.len()>=39).then(||baseline.iter().all(|w|present.contains(w.as_str())))});
+        checks.push(Check{row:row_at(36),label:"Envoi · all six words".into(),detail:"Bring all six original end-words into the final three lines; E / C / A or A / C / E at the ends.".into(),aligned:(baseline.len()==6&&analysis.lines.len()>=39).then(||baseline.iter().all(|w|present.iter().any(|p|same_word(w,p))))}); // verse-pi1
         let actual: Vec<_> = endings
             .iter()
             .skip(36)
@@ -289,7 +324,11 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
             row: row_at(36),
             label: "Envoi · ending order".into(),
             detail: "Use A / C / E or E / C / A, once each.".into(),
-            aligned: (actual.len() == 3 && ace.len() == 3).then(|| actual == ace || actual == eca),
+            // verse-pi1
+            aligned: (actual.len() == 3 && ace.len() == 3).then(|| {
+                let matches = |order: &[&String]| actual.iter().zip(order).all(|(a, b)| same_word(a, b));
+                matches(&ace) || matches(&eca)
+            }),
         });
         for (slot, allowed) in [vec![0, 4], vec![2], vec![0, 4]].into_iter().enumerate() {
             let i = 36 + slot;
@@ -302,10 +341,14 @@ pub fn report(dict: &Dictionary, body: &str, analysis: &Document, p: &Poetics) -
                 } else {
                     "End with original word A or E (use each once)".into()
                 },
+                // verse-pi1
                 aligned: word.map(|w| {
-                    allowed
-                        .iter()
-                        .any(|&n| endings.get(n).and_then(Option::as_ref) == Some(w))
+                    allowed.iter().any(|&n| {
+                        endings
+                            .get(n)
+                            .and_then(Option::as_ref)
+                            .is_some_and(|o| same_word(o, w))
+                    })
                 }),
             });
         }
@@ -352,6 +395,34 @@ mod tests {
         assert_eq!(check.row, Some(7));
         assert_eq!(check.aligned, Some(true));
         assert!(r.checks.iter().any(|c| c.row.is_none()));
+    }
+    // verse-pi1
+    #[test]
+    fn varied_villanelle_refrains_are_not_flagged_but_unrelated_lines_are() {
+        let mut p = Poetics::default();
+        p.form = Form::Villanelle;
+        let refrain = |last: &str| {
+            let body = format!("[Poem]\nOne light\nThe moon\nThe night\n\nA light\nA moon\n{last}");
+            let a = dictionary().analyze(&body);
+            report(dictionary(), &body, &a, &p)
+                .checks
+                .into_iter()
+                .find(|c| c.label == "Line 6 · refrain")
+                .unwrap()
+        };
+        assert_eq!(refrain("One light").aligned, Some(true));
+        let varied = refrain("One last light");
+        assert_eq!(varied.aligned, Some(true));
+        assert!(varied.detail.starts_with("Varied refrain"));
+        assert_eq!(refrain("Something else entirely").aligned, Some(false));
+    }
+    // verse-pi1
+    #[test]
+    fn sestina_end_words_tolerate_short_inflections() {
+        assert!(super::same_word("sun", "suns"));
+        assert!(super::same_word("love", "loving"));
+        assert!(!super::same_word("sun", "moon"));
+        assert!(!super::same_word("cat", "car"));
     }
     #[test]
     fn sestina_rotation_and_envoi_are_checked_without_inventing_meter() {
