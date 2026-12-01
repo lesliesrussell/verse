@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verse — a writing room for songwriters and poets</title>
-<meta name="description" content="Verse is a native writing room for songwriters and poets. Syllables, rhyme and chords sit beside your words, not on top of them. Development build for macOS.">
+<meta name="description" content="Verse is a native writing room for songwriters and poets. Tools to help writers, built-in. Development build for macOS.">
 <meta property="og:title" content="Verse — a writing room for songwriters and poets">
-<meta property="og:description" content="Syllables, rhyme and chords sit beside your words, not on top of them.">
+<meta property="og:description" content="Tools to help writers, built-in.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,8 +80,8 @@ a:hover{color:var(--action)}
 .hero{padding-top:clamp(48px,8vw,120px);padding-bottom:clamp(48px,7vw,96px)}
 .hero>.label{display:block;margin-bottom:20px}
 h1{font:700 var(--t-xxl)/.86 var(--sans);letter-spacing:-.045em;margin:0}
-h1 em{font:italic 300 1em/.86 var(--serif);letter-spacing:-.02em;color:var(--action)}
-.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:end}
+h1 em{font:italic 300 .8em/1 var(--serif);letter-spacing:-.02em;color:var(--action)}
+.intro{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:end}
 .intro .aside{display:grid;gap:24px;padding-bottom:12px}
 .intro p{margin:0;font-size:var(--t-l);line-height:1.35;letter-spacing:-.01em;max-width:30ch}
 .btns{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -144,22 +144,28 @@ td{padding:14px 12px 14px 0;border-bottom:1px solid var(--hair);vertical-align:t
 td.num{font:var(--t-xs)/1.4 var(--mono);white-space:nowrap}
 .keys td:first-child{white-space:nowrap;font:600 var(--t-s)/1.4 var(--mono)}
 
-/* forms figure */
-.formlist{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:clamp(20px,3vw,32px)}
-.tag{font:600 var(--t-xs)/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:8px 10px;border:1px solid var(--hair)}
-.tag.on{border-color:var(--ochre);background:color-mix(in oklab,var(--ochre) 22%,var(--ground))}
-.fwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,64px);align-items:start}
-.fwrap .txt{display:grid;gap:20px;align-content:start}
-.fwrap .txt p{margin:0}
-.fstage{background:var(--wash);padding:22px clamp(16px,2.4vw,28px) 26px}
+/* forms figures */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px;align-items:stretch}
+.fcard{background:var(--wash);padding:22px clamp(16px,2.4vw,24px) 26px;display:grid;gap:16px;align-content:start}
+.fcard.wide{grid-column:1/-1}
+.fcard h3{margin:0;font-size:clamp(20px,1rem + .5vw,24px)}
+.fcard p{margin:0;color:var(--muted);font-size:var(--t-s)}
 .flines{list-style:none;margin:0;padding:0}
-.fl{display:grid;grid-template-columns:2.6ch minmax(0,1fr) 3ch;gap:12px;align-items:center;height:26px}
+.fl{display:grid;grid-template-columns:2.6ch minmax(0,1fr) 3.4ch;gap:12px;align-items:center;height:26px}
 .fl.gap{margin-top:16px}
 .fl .n{font:var(--t-xs)/1 var(--mono);color:var(--muted);text-align:right}
 .fl .bar{display:block;height:14px;background:var(--c)}
-.fl .lt{font:700 var(--t-s)/1 var(--sans)}
+.fl.refrain .bar{background:none;outline:2px solid var(--c);outline-offset:-2px}
+.fl .lt{font:700 var(--t-s)/1 var(--sans);white-space:nowrap}
 .turn{list-style:none;border-top:2px solid var(--ochre);margin:12px 0 4px;padding-top:6px}
 .turn span{font:600 var(--t-xs)/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sest{overflow-x:auto}
+.sest table{min-width:520px}
+.sest th[scope=row]{font:var(--t-xs)/1.2 var(--mono);letter-spacing:0;text-transform:none;border:0;padding:6px 10px 6px 0;white-space:nowrap;border-bottom:1px solid var(--hair)}
+.sest td{padding:5px 6px 5px 0;border-bottom:1px solid var(--hair)}
+.sest .sc{display:inline-flex;align-items:center;padding:3px 10px;background:color-mix(in oklab,var(--c) 26%,var(--ground));border-left:4px solid var(--c);font:700 var(--t-s)/1.3 var(--sans)}
+.sest .pair{display:flex;gap:6px}
+.sest .envoi th,.sest .envoi td{border-top:2px solid var(--ochre)}
 
 /* chords figure */
 .cgrid{display:grid;grid-template-columns:1fr;gap:4px}
@@ -231,9 +237,9 @@ footer .credits{max-width:70ch}
 <div class="wrap hero">
   <span class="label">A writing room for songwriters and poets · Development build</span>
   <div class="intro">
-    <h1>Verse<br><em>by ear</em></h1>
+    <h1>Verse<br><em>writing desk</em></h1>
     <div class="aside">
-      <p>Syllables, rhyme and chords sit beside your words, not on top of them.</p>
+      <p>Tools to help writers, built-in</p>
       <div class="meta">Native · offline dictionary of 135,000 pronunciations<br>macOS today · Windows build in CI</div>
       <div class="btns">
         <a class="btn btn-secondary" href="#get">Get Verse <span class="arr" aria-hidden="true">→</span></a>
@@ -292,38 +298,20 @@ footer .credits{max-width:70ch}
 
 <section id="forms" class="reveal">
   <div class="wrap">
-    <div class="sh"><span class="num">01</span><h2>Forms are invitations</h2></div>
+    <div class="sh"><span class="num">01</span><h2>Forms</h2></div>
     <div class="body">
-      <div class="side">Choose a form and Verse draws its pattern beside your lines, with the turn marked where the form has one. Custom templates take your own syllables, stanzas and rhymes.</div>
+      <div class="side">Choose a form and Verse draws its pattern beside your lines, with the turn marked where the form has one. Templates are invitations: a departure is marked, never called an error.</div>
       <div>
-        <div class="formlist" aria-label="Forms">
-          <span class="tag on">English sonnet</span><span class="tag">Petrarchan</span><span class="tag">Spenserian</span><span class="tag">Villanelle</span><span class="tag">Sestina</span><span class="tag">5/7/5</span><span class="tag">Custom</span>
+        <div class="fgrid">
+          <div class="fcard"><h3>English sonnet</h3><p>Three quatrains and a couplet, ten syllables a line. Many English sonnets shift near line 9, and the couplet often carries the conclusion.</p><ol class="flines" aria-label="English sonnet pattern"><li class="fl" style="--c:var(--l0)"><span class="n">1</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l0)"><span class="n">3</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">4</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl gap" style="--c:var(--l2)"><span class="n">5</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l3)"><span class="n">6</span><span class="bar" style="width:83%"></span><span class="lt">D</span></li><li class="fl" style="--c:var(--l2)"><span class="n">7</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l3)"><span class="n">8</span><span class="bar" style="width:83%"></span><span class="lt">D</span></li><li class="turn"><span>Turn · near line 9</span></li><li class="fl" style="--c:var(--l4)"><span class="n">9</span><span class="bar" style="width:83%"></span><span class="lt">E</span></li><li class="fl" style="--c:var(--l5)"><span class="n">10</span><span class="bar" style="width:83%"></span><span class="lt">F</span></li><li class="fl" style="--c:var(--l4)"><span class="n">11</span><span class="bar" style="width:83%"></span><span class="lt">E</span></li><li class="fl" style="--c:var(--l5)"><span class="n">12</span><span class="bar" style="width:83%"></span><span class="lt">F</span></li><li class="turn"><span>Couplet · the conclusion</span></li><li class="fl" style="--c:var(--l6)"><span class="n">13</span><span class="bar" style="width:83%"></span><span class="lt">G</span></li><li class="fl" style="--c:var(--l6)"><span class="n">14</span><span class="bar" style="width:83%"></span><span class="lt">G</span></li></ol></div>
+          <div class="fcard"><h3>Petrarchan</h3><p>An octave that poses and a sestet that answers or shifts. The sestet may run CDECDE or CDCDCD, and Verse follows the one you write.</p><ol class="flines" aria-label="Petrarchan sonnet pattern"><li class="fl" style="--c:var(--l0)"><span class="n">1</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l1)"><span class="n">3</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l0)"><span class="n">4</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l0)"><span class="n">5</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">6</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l1)"><span class="n">7</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l0)"><span class="n">8</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="turn"><span>Turn · after line 8</span></li><li class="fl" style="--c:var(--l2)"><span class="n">9</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l3)"><span class="n">10</span><span class="bar" style="width:83%"></span><span class="lt">D</span></li><li class="fl" style="--c:var(--l4)"><span class="n">11</span><span class="bar" style="width:83%"></span><span class="lt">E</span></li><li class="fl" style="--c:var(--l2)"><span class="n">12</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l3)"><span class="n">13</span><span class="bar" style="width:83%"></span><span class="lt">D</span></li><li class="fl" style="--c:var(--l4)"><span class="n">14</span><span class="bar" style="width:83%"></span><span class="lt">E</span></li></ol></div>
+          <div class="fcard"><h3>Spenserian</h3><p>Interlocked quatrains, each linked to the next by one rhyme, then a couplet.</p><ol class="flines" aria-label="Spenserian sonnet pattern"><li class="fl" style="--c:var(--l0)"><span class="n">1</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l0)"><span class="n">3</span><span class="bar" style="width:83%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">4</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl gap" style="--c:var(--l1)"><span class="n">5</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l2)"><span class="n">6</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l1)"><span class="n">7</span><span class="bar" style="width:83%"></span><span class="lt">B</span></li><li class="fl" style="--c:var(--l2)"><span class="n">8</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="turn"><span>Turn · near line 9</span></li><li class="fl" style="--c:var(--l2)"><span class="n">9</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l3)"><span class="n">10</span><span class="bar" style="width:83%"></span><span class="lt">D</span></li><li class="fl" style="--c:var(--l2)"><span class="n">11</span><span class="bar" style="width:83%"></span><span class="lt">C</span></li><li class="fl" style="--c:var(--l3)"><span class="n">12</span><span class="bar" style="width:83%"></span><span class="lt">D</span></li><li class="turn"><span>Couplet · the conclusion</span></li><li class="fl" style="--c:var(--l4)"><span class="n">13</span><span class="bar" style="width:83%"></span><span class="lt">E</span></li><li class="fl" style="--c:var(--l4)"><span class="n">14</span><span class="bar" style="width:83%"></span><span class="lt">E</span></li></ol></div>
+          <div class="fcard"><h3>Villanelle</h3><p>Nineteen lines on two rhymes, with two refrains that return in turn. Refrains may vary: a line that still echoes its source counts as returning.</p><ol class="flines" aria-label="Villanelle pattern"><li class="fl refrain" style="--c:var(--l0)"><span class="n">1</span><span class="bar" style="width:62%"></span><span class="lt">A¹</span></li><li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar" style="width:62%"></span><span class="lt">B</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">3</span><span class="bar" style="width:62%"></span><span class="lt">A²</span></li><li class="fl gap" style="--c:var(--l0)"><span class="n">4</span><span class="bar" style="width:62%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">5</span><span class="bar" style="width:62%"></span><span class="lt">B</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">6</span><span class="bar" style="width:62%"></span><span class="lt">A¹</span></li><li class="fl gap" style="--c:var(--l0)"><span class="n">7</span><span class="bar" style="width:62%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">8</span><span class="bar" style="width:62%"></span><span class="lt">B</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">9</span><span class="bar" style="width:62%"></span><span class="lt">A²</span></li><li class="fl gap" style="--c:var(--l0)"><span class="n">10</span><span class="bar" style="width:62%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">11</span><span class="bar" style="width:62%"></span><span class="lt">B</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">12</span><span class="bar" style="width:62%"></span><span class="lt">A¹</span></li><li class="fl gap" style="--c:var(--l0)"><span class="n">13</span><span class="bar" style="width:62%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">14</span><span class="bar" style="width:62%"></span><span class="lt">B</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">15</span><span class="bar" style="width:62%"></span><span class="lt">A²</span></li><li class="fl gap" style="--c:var(--l0)"><span class="n">16</span><span class="bar" style="width:62%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">17</span><span class="bar" style="width:62%"></span><span class="lt">B</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">18</span><span class="bar" style="width:62%"></span><span class="lt">A¹</span></li><li class="fl refrain" style="--c:var(--l0)"><span class="n">19</span><span class="bar" style="width:62%"></span><span class="lt">A²</span></li></ol></div>
+          <div class="fcard"><h3>5/7/5</h3><p>A practice, not a rule: five, seven, five syllables, one exercise in English.</p><ol class="flines" aria-label="5, 7, 5 syllable pattern"><li class="fl" style="--c:var(--l1)"><span class="n">1</span><span class="bar" style="width:42%"></span><span class="lt"></span></li><li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar" style="width:58%"></span><span class="lt"></span></li><li class="fl" style="--c:var(--l1)"><span class="n">3</span><span class="bar" style="width:42%"></span><span class="lt"></span></li></ol></div>
+          <div class="fcard"><h3>Custom</h3><p>Set your own syllables for each line, your own stanza breaks and your own rhyme letters. This one is 8 6 / 8 6 with the rhyme ABAB.</p><ol class="flines" aria-label="Custom pattern, 8 6 8 6 rhyming ABAB"><li class="fl" style="--c:var(--l0)"><span class="n">1</span><span class="bar" style="width:67%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar" style="width:50%"></span><span class="lt">B</span></li><li class="fl gap" style="--c:var(--l0)"><span class="n">3</span><span class="bar" style="width:67%"></span><span class="lt">A</span></li><li class="fl" style="--c:var(--l1)"><span class="n">4</span><span class="bar" style="width:50%"></span><span class="lt">B</span></li></ol></div>
+          <div class="fcard wide"><h3>Sestina</h3><p>Six end-words rotate through six stanzas, then all six return in a three-line envoi that ends on E, C, A. The form sets no syllable count, and an end-word may change by a short ending.</p><div class="sest"><table aria-label="Sestina rotation: which numbered end-word closes each line"><tbody><tr><th scope="row">Stanza 1</th><td><span class="sc" style="--c:var(--l0)">1</span></td><td><span class="sc" style="--c:var(--l1)">2</span></td><td><span class="sc" style="--c:var(--l2)">3</span></td><td><span class="sc" style="--c:var(--l3)">4</span></td><td><span class="sc" style="--c:var(--l4)">5</span></td><td><span class="sc" style="--c:var(--l5)">6</span></td></tr><tr><th scope="row">Stanza 2</th><td><span class="sc" style="--c:var(--l5)">6</span></td><td><span class="sc" style="--c:var(--l0)">1</span></td><td><span class="sc" style="--c:var(--l4)">5</span></td><td><span class="sc" style="--c:var(--l1)">2</span></td><td><span class="sc" style="--c:var(--l3)">4</span></td><td><span class="sc" style="--c:var(--l2)">3</span></td></tr><tr><th scope="row">Stanza 3</th><td><span class="sc" style="--c:var(--l2)">3</span></td><td><span class="sc" style="--c:var(--l5)">6</span></td><td><span class="sc" style="--c:var(--l3)">4</span></td><td><span class="sc" style="--c:var(--l0)">1</span></td><td><span class="sc" style="--c:var(--l1)">2</span></td><td><span class="sc" style="--c:var(--l4)">5</span></td></tr><tr><th scope="row">Stanza 4</th><td><span class="sc" style="--c:var(--l4)">5</span></td><td><span class="sc" style="--c:var(--l2)">3</span></td><td><span class="sc" style="--c:var(--l1)">2</span></td><td><span class="sc" style="--c:var(--l5)">6</span></td><td><span class="sc" style="--c:var(--l0)">1</span></td><td><span class="sc" style="--c:var(--l3)">4</span></td></tr><tr><th scope="row">Stanza 5</th><td><span class="sc" style="--c:var(--l3)">4</span></td><td><span class="sc" style="--c:var(--l4)">5</span></td><td><span class="sc" style="--c:var(--l0)">1</span></td><td><span class="sc" style="--c:var(--l2)">3</span></td><td><span class="sc" style="--c:var(--l5)">6</span></td><td><span class="sc" style="--c:var(--l1)">2</span></td></tr><tr><th scope="row">Stanza 6</th><td><span class="sc" style="--c:var(--l1)">2</span></td><td><span class="sc" style="--c:var(--l3)">4</span></td><td><span class="sc" style="--c:var(--l5)">6</span></td><td><span class="sc" style="--c:var(--l4)">5</span></td><td><span class="sc" style="--c:var(--l2)">3</span></td><td><span class="sc" style="--c:var(--l0)">1</span></td></tr><tr class="envoi"><th scope="row">Envoi</th><td colspan="2"><span class="pair"><span class="sc" style="--c:var(--l1)">2</span><span class="sc" style="--c:var(--l4)">5</span></span></td><td colspan="2"><span class="pair"><span class="sc" style="--c:var(--l3)">4</span><span class="sc" style="--c:var(--l2)">3</span></span></td><td colspan="2"><span class="pair"><span class="sc" style="--c:var(--l5)">6</span><span class="sc" style="--c:var(--l0)">1</span></span></td></tr></tbody></table></div></div>
         </div>
-        <div class="fwrap">
-          <div class="txt">
-            <p class="prose">Three quatrains and a couplet, ten syllables a line. Many English sonnets shift near line 9, and the couplet often carries the conclusion.</p>
-            <p class="prose">Villanelle refrains may vary, and a line that still echoes its source counts as returning. A sestina’s end-words may change by a short ending, and the form sets no line length.</p>
-            <p class="meta">Patterns follow the Academy of American Poets on the <a href="https://poets.org/glossary/sonnet">sonnet</a>, <a href="https://poets.org/glossary/villanelle">villanelle</a> and <a href="https://poets.org/glossary/sestina">sestina</a>.</p>
-          </div>
-          <div class="fstage"><ol class="flines" aria-label="English sonnet pattern: fourteen lines, scheme ABABCDCDEFEFGG, a turn near line 9 and a closing couplet">
-          <li class="fl" style="--c:var(--l0)"><span class="n">1</span><span class="bar"></span><span class="lt">A</span></li>
-          <li class="fl" style="--c:var(--l1)"><span class="n">2</span><span class="bar"></span><span class="lt">B</span></li>
-          <li class="fl" style="--c:var(--l0)"><span class="n">3</span><span class="bar"></span><span class="lt">A</span></li>
-          <li class="fl" style="--c:var(--l1)"><span class="n">4</span><span class="bar"></span><span class="lt">B</span></li>
-          <li class="fl gap" style="--c:var(--l2)"><span class="n">5</span><span class="bar"></span><span class="lt">C</span></li>
-          <li class="fl" style="--c:var(--l3)"><span class="n">6</span><span class="bar"></span><span class="lt">D</span></li>
-          <li class="fl" style="--c:var(--l2)"><span class="n">7</span><span class="bar"></span><span class="lt">C</span></li>
-          <li class="fl" style="--c:var(--l3)"><span class="n">8</span><span class="bar"></span><span class="lt">D</span></li>
-          <li class="turn"><span>Turn · near line 9</span></li>
-          <li class="fl" style="--c:var(--l4)"><span class="n">9</span><span class="bar"></span><span class="lt">E</span></li>
-          <li class="fl" style="--c:var(--l5)"><span class="n">10</span><span class="bar"></span><span class="lt">F</span></li>
-          <li class="fl" style="--c:var(--l4)"><span class="n">11</span><span class="bar"></span><span class="lt">E</span></li>
-          <li class="fl" style="--c:var(--l5)"><span class="n">12</span><span class="bar"></span><span class="lt">F</span></li>
-          <li class="turn"><span>Couplet · the conclusion</span></li>
-          <li class="fl" style="--c:var(--l6)"><span class="n">13</span><span class="bar"></span><span class="lt">G</span></li>
-          <li class="fl" style="--c:var(--l6)"><span class="n">14</span><span class="bar"></span><span class="lt">G</span></li>
-          </ol></div>
-        </div>
+        <p class="meta" style="margin-top:24px">Patterns follow the Academy of American Poets on the <a href="https://poets.org/glossary/sonnet">sonnet</a>, <a href="https://poets.org/glossary/villanelle">villanelle</a> and <a href="https://poets.org/glossary/sestina">sestina</a>. A letter is a rhyme sound; a hollow bar is a refrain.</p>
       </div>
     </div>
   </div>
@@ -331,7 +319,7 @@ footer .credits{max-width:70ch}
 
 <section id="chords" class="reveal">
   <div class="wrap">
-    <div class="sh"><span class="num">02</span><h2>Chords above, words untouched</h2></div>
+    <div class="sh"><span class="num">02</span><h2>Chords above, words</h2></div>
     <div class="body">
       <div class="side">Chords are a separate layer anchored to words. They follow edits, wrap with the lyric, and never enter the text. Transpose by semitone, choose sharps or flats, and the ChordPro export carries them in its standard notation.</div>
       <div class="cgrid">
@@ -360,7 +348,7 @@ footer .credits{max-width:70ch}
 
 <section id="keys" class="reveal">
   <div class="wrap">
-    <div class="sh"><span class="num">03</span><h2>Emacs keys on a Mac</h2></div>
+    <div class="sh"><span class="num">03</span><h2>Key bindings</h2></div>
     <div class="body">
       <div class="side">C is Control and M is Option. The motion, kill ring, search and counts of Emacs work in the manuscript, the title, and every search and tag field, beside the usual Command keys.</div>
       <div>
