@@ -122,16 +122,16 @@ impl Verse {
             &self.drafts[self.active].chords,
             &self.drafts[self.active].keys,
         );
-        if let Some((body, cursor)) = music::insert_section(&body, cursor, name) {
-            if self.apply_manuscript(
+        if let Some((body, cursor)) = music::insert_section(&body, cursor, name)
+            && self.apply_manuscript(
                 body,
                 cursor,
                 "Before inserting a structure line",
                 window,
                 cx,
-            ) {
-                self.status = format!("{name} line inserted — ready for lyrics");
-            }
+            )
+        {
+            self.status = format!("{name} line inserted — ready for lyrics");
         }
         self.editor.read(cx).focus_handle(cx).focus(window);
         cx.notify();
@@ -168,19 +168,19 @@ impl Verse {
         cx: &mut Context<Self>,
     ) {
         let body = self.chord_source(cx);
-        if let Some((body, cursor)) = music::move_section(&body, index, direction) {
-            if self.apply_manuscript(body, cursor, "Before moving sections", window, cx) {
-                self.status = "Section moved — the earlier arrangement is in History".into();
-            }
+        if let Some((body, cursor)) = music::move_section(&body, index, direction)
+            && self.apply_manuscript(body, cursor, "Before moving sections", window, cx)
+        {
+            self.status = "Section moved — the earlier arrangement is in History".into();
         }
         cx.notify();
     }
     fn duplicate_section(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let body = self.chord_source(cx);
-        if let Some((body, cursor)) = music::duplicate_section(&body, index) {
-            if self.apply_manuscript(body, cursor, "Before repeating a section", window, cx) {
-                self.status = "Section repeated — keep it familiar or try a variation".into();
-            }
+        if let Some((body, cursor)) = music::duplicate_section(&body, index)
+            && self.apply_manuscript(body, cursor, "Before repeating a section", window, cx)
+        {
+            self.status = "Section repeated — keep it familiar or try a variation".into();
         }
         cx.notify();
     }

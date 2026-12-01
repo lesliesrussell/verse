@@ -40,16 +40,16 @@ fmt:
 fmt-check:
     cargo fmt --check
 
-# Lint with clippy (reports warnings; the code has existing ones, so it won't fail on them)
+# Lint with clippy, showing warnings without failing
 lint:
     cargo clippy --all-targets
 
-# Lint strictly: any clippy warning fails (will fail until existing warnings are fixed)
+# Lint strictly: any clippy warning in this crate fails
 lint-strict:
     cargo clippy --all-targets -- -D warnings
 
-# Everything CI would run: format, type-check, tests
-ci: fmt-check check test
+# Everything CI would run: format, strict lint, tests
+ci: fmt-check lint-strict test
 
 # --- macOS bundles ---------------------------------------------------------
 

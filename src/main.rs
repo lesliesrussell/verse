@@ -65,6 +65,15 @@ fn initial() -> Vec<Draft> {
         ),
     ]
 }
+// verse-3sa
+type ChordTextState = (
+    String,
+    usize,
+    Vec<chord_layer::ChordAnchor>,
+    Vec<song_metadata::KeyChange>,
+    Vec<poetics::Reading>,
+    Vec<performance::Direction>,
+);
 struct Verse {
     assistant: assistant::ui::Assistant,
     assistant_input: Entity<InputState>,
@@ -78,14 +87,7 @@ struct Verse {
     first_run: bool,
     home_focus: FocusHandle,
     annotation_revision: usize,
-    chord_text_states: Vec<(
-        String,
-        usize,
-        Vec<chord_layer::ChordAnchor>,
-        Vec<song_metadata::KeyChange>,
-        Vec<poetics::Reading>,
-        Vec<performance::Direction>,
-    )>,
+    chord_text_states: Vec<ChordTextState>,
     collections: Vec<collections::Collection>,
     active_collection: Option<String>,
     collection_edit: Option<String>,
@@ -431,11 +433,11 @@ impl Verse {
         this.subscriptions.push(cx.subscribe(
             &scratch_search,
             |this, _, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
-                    if let Some(p) = &mut this.pending_scratch {
-                        p.selected = 0;
-                        p.scroll.scroll_to_item(0);
-                    }
+                if matches!(event, InputEvent::Change)
+                    && let Some(p) = &mut this.pending_scratch
+                {
+                    p.selected = 0;
+                    p.scroll.scroll_to_item(0);
                 }
                 cx.notify();
             },
@@ -622,50 +624,49 @@ impl Verse {
                     input.read(cx).selected_byte_range(),
                     action.command,
                     self.emacs.effective_count(),
-                ) {
-                    if !edit.lines.is_empty() {
-                        self.capture(cx);
-                        let mut new_body = body.clone();
-                        new_body.replace_range(edit.range.clone(), &edit.text);
-                        let line_move = matches!(
-                            action.command,
-                            emacs::Command::MoveLinesUp
-                                | emacs::Command::MoveLinesDown
-                                | emacs::Command::MoveStanzaUp
-                                | emacs::Command::MoveStanzaDown
-                        );
-                        let new_lines = manuscript::lines(&new_body);
-                        let line_anchor = |offset: usize| {
-                            if line_move {
-                                prose::line_start(&new_body, edit.map(offset).min(new_body.len()))
-                            } else {
-                                let row = body[..offset].bytes().filter(|b| *b == b'\n').count();
-                                new_lines.get(row).map_or(new_body.len(), |l| l.range.start)
-                            }
-                        };
-                        let d = &self.drafts[self.active];
-                        let mut chords = d.chords.clone();
-                        for a in &mut chords {
-                            a.offset = edit.map(a.offset);
+                ) && !edit.lines.is_empty()
+                {
+                    self.capture(cx);
+                    let mut new_body = body.clone();
+                    new_body.replace_range(edit.range.clone(), &edit.text);
+                    let line_move = matches!(
+                        action.command,
+                        emacs::Command::MoveLinesUp
+                            | emacs::Command::MoveLinesDown
+                            | emacs::Command::MoveStanzaUp
+                            | emacs::Command::MoveStanzaDown
+                    );
+                    let new_lines = manuscript::lines(&new_body);
+                    let line_anchor = |offset: usize| {
+                        if line_move {
+                            prose::line_start(&new_body, edit.map(offset).min(new_body.len()))
+                        } else {
+                            let row = body[..offset].bytes().filter(|b| *b == b'\n').count();
+                            new_lines.get(row).map_or(new_body.len(), |l| l.range.start)
                         }
-                        let mut keys = d.keys.clone();
-                        for a in &mut keys {
-                            a.offset = line_anchor(a.offset);
-                        }
-                        let mut readings = d.poetics.readings.clone();
-                        for a in &mut readings {
-                            a.offset = edit.map(a.offset);
-                        }
-                        let mut directions = d.directions.clone();
-                        for a in &mut directions {
-                            a.offset = line_anchor(a.offset);
-                        }
-                        chords.sort_by_key(|a| a.offset);
-                        keys.sort_by_key(|a| a.offset);
-                        readings.sort_by_key(|a| a.offset);
-                        directions.sort_by_key(|a| a.offset);
-                        moved_annotations = Some((new_body, chords, keys, readings, directions));
+                    };
+                    let d = &self.drafts[self.active];
+                    let mut chords = d.chords.clone();
+                    for a in &mut chords {
+                        a.offset = edit.map(a.offset);
                     }
+                    let mut keys = d.keys.clone();
+                    for a in &mut keys {
+                        a.offset = line_anchor(a.offset);
+                    }
+                    let mut readings = d.poetics.readings.clone();
+                    for a in &mut readings {
+                        a.offset = edit.map(a.offset);
+                    }
+                    let mut directions = d.directions.clone();
+                    for a in &mut directions {
+                        a.offset = line_anchor(a.offset);
+                    }
+                    chords.sort_by_key(|a| a.offset);
+                    keys.sort_by_key(|a| a.offset);
+                    readings.sort_by_key(|a| a.offset);
+                    directions.sort_by_key(|a| a.offset);
+                    moved_annotations = Some((new_body, chords, keys, readings, directions));
                 }
             }
             let copied = if action.command == emacs::Command::CopyRegion
@@ -694,10 +695,10 @@ impl Verse {
                     .push((body, token, chords, keys, readings, directions));
                 self.capture(cx);
             }
-            if let Some(text) = copied {
-                if !text.is_empty() {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                }
+            if let Some(text) = copied
+                && !text.is_empty()
+            {
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
             }
             cx.notify();
         } else {
@@ -1070,7 +1071,8 @@ impl Verse {
                 // A disk conflict may have made the library read-only while the picker was open.
                 if !this.store.can_write() {this.notice=Some("Import cancelled because the library is viewing only. Your source files are unchanged.".into());cx.notify();return;}
                 let count=drafts.len();
-                if count>0 || !collections.is_empty() {this.capture(cx);let index=this.drafts.len();this.drafts.extend(drafts);this.collections.extend(collections);this.clear_catalog(window,cx);this.dirty=true;if count>0 {this.select(index,window,cx);}if this.save(){this.status=format!("Imported {count} {}",if count==1 {"draft"} else {"drafts"});}}
+                if count>0 || !collections.is_empty() {this.capture(cx);let index=this.drafts.len();this.drafts.extend(drafts);this.collections.extend(collections);this.clear_catalog(window,cx);this.dirty=true;if count>0 {this.select(index,window,cx);}
+                    if this.save(){this.status=format!("Imported {count} {}",if count==1 {"draft"} else {"drafts"});}}
                 if !errors.is_empty() {this.notice=Some(format!("Some files were not imported:\n{}",errors.join("\n")));}
                 else if count==0 {this.status="No drafts found in the selected file".into();}
                 cx.notify();

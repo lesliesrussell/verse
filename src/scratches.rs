@@ -62,9 +62,7 @@ impl Scratch {
     }
 }
 fn resolve(base: &str, range: &Range<usize>, current: &str) -> Option<Range<usize>> {
-    if base.get(range.clone()).is_none() {
-        return None;
-    }
+    base.get(range.clone())?;
     if base == current {
         return Some(range.clone());
     }

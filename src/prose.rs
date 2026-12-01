@@ -86,7 +86,7 @@ pub fn sentence(s: &str, p: usize, forward: bool) -> usize {
     if forward {
         starts.into_iter().find(|&n| n > p).unwrap_or(s.len())
     } else {
-        starts.into_iter().filter(|&n| n < p).last().unwrap_or(0)
+        starts.into_iter().rfind(|&n| n < p).unwrap_or(0)
     }
 }
 pub fn selection(s: &str, p: usize, cmd: Command) -> Range<usize> {

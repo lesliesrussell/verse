@@ -104,17 +104,16 @@ impl Verse {
     }
     pub(super) fn save_scratch(&mut self, cx: &mut Context<Self>) {
         self.capture(cx);
-        if self.store.can_write() && !self.drafts[self.active].archived {
-            if let Some(ScratchView::Edit { id }) = &self.scratch_view {
-                if let Some(s) = self.drafts[self.active]
-                    .scratches
-                    .iter_mut()
-                    .find(|s| s.id == *id)
-                {
-                    s.ready = true;
-                    self.dirty = true;
-                }
-            }
+        if self.store.can_write()
+            && !self.drafts[self.active].archived
+            && let Some(ScratchView::Edit { id }) = &self.scratch_view
+            && let Some(s) = self.drafts[self.active]
+                .scratches
+                .iter_mut()
+                .find(|s| s.id == *id)
+        {
+            s.ready = true;
+            self.dirty = true;
         }
         if self.save() {
             self.status = "Saved · manuscript stays current until you Keep an audition".into();
@@ -323,7 +322,7 @@ impl Verse {
                 .child(chip("return-scratch","Return to current ⌘↵").on_click(cx.listener(|t,_,w,c|t.return_scratch(w,c))))
                 .when(editing,|d|d.child(chip("save-scratch","Save scratch ⌘S").on_click(cx.listener(|t,_,_,c|t.save_scratch(c)))))
                 .when(editing,|d|{let id=id.clone();d.child(chip("audition-scratch","Audition").on_click(cx.listener(move|t,_,w,c|t.audition_scratch(&id,w,c))))})
-                .when(!editing && !conflict,|d|d.child(chip("scratch-context",if self.scratch_context {"Compare passages"}else{"Show in context"}).on_click(cx.listener(|t,_,_,c|{t.scratch_context=!t.scratch_context;c.notify()}))))
+                .when(!editing && !conflict,|d|d.child(chip("scratch-context",if self.scratch_context {"Compare passages"}else{"Show in context"}).on_click(cx.listener(|t,_,_,c|{t.scratch_context = !t.scratch_context;c.notify()}))))
                 .when(!editing && !conflict,|d|d.child(chip("keep-scratch","Keep ⌘⇧↵").on_click(cx.listener(|t,_,w,c|t.keep_scratch(w,c)))))
                 .when(!editing,|d|{let id=id.clone();d.child(chip("edit-scratch","Edit scratch").on_click(cx.listener(move|t,_,w,c|t.edit_scratch(&id,w,c))))}))
             .when(editing,|d|d.child(label(if s.ready{"Ready · saved separately"}else{"Working alternative · ⌘S marks ready"})).child(label(context_before)))

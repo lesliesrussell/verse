@@ -240,8 +240,10 @@ mod tests {
             let saved = serde_json::to_vec(&library).unwrap();
             assert_eq!(Library::parse(&saved).unwrap().preferences.family(), family);
         }
-        let mut prefs = Preferences::default();
-        prefs.manuscript_font = Some("  My Writing Font  ".into());
+        let mut prefs = Preferences {
+            manuscript_font: Some("  My Writing Font  ".into()),
+            ..Preferences::default()
+        };
         prefs.normalize();
         assert_eq!(prefs.family(), "My Writing Font");
         assert_eq!(

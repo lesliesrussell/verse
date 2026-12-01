@@ -470,8 +470,10 @@ mod tests {
     }
     #[test]
     fn villanelle_refrains_keep_editor_rows_and_allow_unwritten_lines() {
-        let mut p = Poetics::default();
-        p.form = Form::Villanelle;
+        let p = Poetics {
+            form: Form::Villanelle,
+            ..Poetics::default()
+        };
         let body = "[Poem]\nOne light\nThe moon\nThe night\n\nA light\nA moon\nOne light";
         let a = dictionary().analyze(body);
         let r = report(dictionary(), body, &a, &p);
@@ -487,8 +489,10 @@ mod tests {
     // verse-pi1
     #[test]
     fn varied_villanelle_refrains_are_not_flagged_but_unrelated_lines_are() {
-        let mut p = Poetics::default();
-        p.form = Form::Villanelle;
+        let p = Poetics {
+            form: Form::Villanelle,
+            ..Poetics::default()
+        };
         let refrain = |last: &str| {
             let body = format!("[Poem]\nOne light\nThe moon\nThe night\n\nA light\nA moon\n{last}");
             let a = dictionary().analyze(&body);
@@ -552,9 +556,9 @@ mod tests {
     fn sonnet_variants_use_their_own_rhyme_schemes() {
         let mut p = Poetics::default();
         let body = "red\nmoon\ntree\ndog\npie\nsun\ncat\nowl\nfish\nbear\nwolf\nhen\ngoat\npig";
-        let a = dictionary().analyze(&body);
+        let a = dictionary().analyze(body);
         let rhymes = |p: &Poetics| -> String {
-            report(dictionary(), &body, &a, p)
+            report(dictionary(), body, &a, p)
                 .checks
                 .iter()
                 .filter(|c| c.label.contains("· rhyme "))
@@ -565,7 +569,7 @@ mod tests {
         assert_eq!(rhymes(&p), "ABABBCBCCDCDEE");
         p.form = Form::Petrarchan;
         assert_eq!(rhymes(&p), "ABBAABBACDECDE");
-        let r = report(dictionary(), &body, &a, &p);
+        let r = report(dictionary(), body, &a, &p);
         assert!(
             r.checks
                 .iter()
@@ -574,8 +578,10 @@ mod tests {
     }
     #[test]
     fn petrarchan_sestet_follows_a_cdcdcd_draft() {
-        let mut p = Poetics::default();
-        p.form = Form::Petrarchan;
+        let p = Poetics {
+            form: Form::Petrarchan,
+            ..Poetics::default()
+        };
         let mut lines = vec!["x"; 8];
         lines.extend(["light", "moon", "night", "June", "bright", "tune"]);
         let body = lines.join("\n");
@@ -616,8 +622,10 @@ mod tests {
             .collect();
         stanzas.push("two five\nfour three\nsix one".into());
         let body = stanzas.join("\n\n");
-        let mut p = Poetics::default();
-        p.form = Form::Sestina;
+        let p = Poetics {
+            form: Form::Sestina,
+            ..Poetics::default()
+        };
         let a = dictionary().analyze(&body);
         let r = report(dictionary(), &body, &a, &p);
         assert!(r.checks.iter().all(|c| c.aligned != Some(false)));
@@ -625,10 +633,12 @@ mod tests {
     }
     #[test]
     fn custom_distinct_rhyme_letters_notice_a_shared_sound() {
-        let mut p = Poetics::default();
-        p.form = Form::Custom;
-        p.custom_counts = "1 1".into();
-        p.custom_rhyme = "AB".into();
+        let mut p = Poetics {
+            form: Form::Custom,
+            custom_counts: "1 1".into(),
+            custom_rhyme: "AB".into(),
+            ..Poetics::default()
+        };
         let body = "light\nnight";
         let a = dictionary().analyze(body);
         let r = report(dictionary(), body, &a, &p);

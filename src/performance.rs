@@ -158,10 +158,10 @@ pub fn rebase(notes: &[Direction], old: &str, new: &str) -> Vec<Direction> {
                         if let (Some(a), Some(b)) = (
                             old_lines.get(old_row + distance),
                             new_lines.get(candidate.row + distance),
-                        ) {
-                            if a.kind == LineType::Lyric && a.text == b.text {
-                                score += 16 - distance;
-                            }
+                        ) && a.kind == LineType::Lyric
+                            && a.text == b.text
+                        {
+                            score += 16 - distance;
                         }
                     }
                     (score, candidate.range.start)
@@ -224,13 +224,21 @@ mod tests {
             original: None,
         };
         let inserted = "Intro\n[Verse]\nCafé moon\nOther";
-        assert_eq!(rebase(&[n.clone()], old, inserted)[0].offset, 14);
         assert_eq!(
-            rebase(&[n.clone()], old, "[Verse]\nCafé bright moon\nOther")[0].offset,
+            rebase(std::slice::from_ref(&n), old, inserted)[0].offset,
+            14
+        );
+        assert_eq!(
+            rebase(
+                std::slice::from_ref(&n),
+                old,
+                "[Verse]\nCafé bright moon\nOther"
+            )[0]
+            .offset,
             8
         );
         assert_eq!(
-            rebase(&[n.clone()], old, "Other\nCafé moon\n[Verse]")[0].offset,
+            rebase(std::slice::from_ref(&n), old, "Other\nCafé moon\n[Verse]")[0].offset,
             6
         );
         assert!(rebase(&[n], old, "[Verse]\nOther").is_empty());
@@ -242,7 +250,7 @@ mod tests {
             text: "softly".into(),
             original: None,
         };
-        assert_eq!(encode("Café", &[n.clone()]), "[softly]\nCafé");
+        assert_eq!(encode("Café", std::slice::from_ref(&n)), "[softly]\nCafé");
         assert_eq!(encode("[Verse]", &[n]), "[Verse: softly]");
     }
 }
@@ -285,9 +293,9 @@ pub fn output_offset(body: &str, notes: &[Direction], point: usize) -> usize {
             let relative = point - line.range.start;
             let insertion = if local.is_empty() {
                 0
-            } else if line.kind != LineType::Structure {
-                rendered.len() - line.text.len()
-            } else if relative >= line.text.rfind(']').unwrap_or(line.text.len()) {
+            } else if line.kind != LineType::Structure
+                || relative >= line.text.rfind(']').unwrap_or(line.text.len())
+            {
                 rendered.len() - line.text.len()
             } else {
                 0

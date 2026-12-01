@@ -86,17 +86,17 @@ impl Verse {
             .track_focus(&self.word_settings_focus)
             .on_action(move |_: &CloseWordSettings, w, c| cancel.update(c, |s, c| s.dismiss(w, c)))
             .on_key_down(cx.listener(|t, e: &KeyDownEvent, w, c| {
-                if let Ok(number) = e.keystroke.key.parse::<usize>() {
-                    if (1..=RhymeMode::ALL.len()).contains(&number) {
-                        t.set_word_filters(
-                            RhymeMode::ALL[number - 1],
-                            t.preferences.syllable_filter,
-                            w,
-                            c,
-                        );
-                        c.stop_propagation();
-                        return;
-                    }
+                if let Ok(number) = e.keystroke.key.parse::<usize>()
+                    && (1..=RhymeMode::ALL.len()).contains(&number)
+                {
+                    t.set_word_filters(
+                        RhymeMode::ALL[number - 1],
+                        t.preferences.syllable_filter,
+                        w,
+                        c,
+                    );
+                    c.stop_propagation();
+                    return;
                 }
                 let value = match e.keystroke.key.as_str() {
                     "left" | "down" => Some(t.preferences.syllable_filter.saturating_sub(1)),

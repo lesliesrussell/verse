@@ -1,9 +1,11 @@
 //! Bounded, cancellable CLI adapter. No shell interpolation and no repository workspace.
 use super::{Provider, Reply};
 use anyhow::{Context, Result, bail, ensure};
+#[cfg(test)]
+use std::path::PathBuf;
 use std::{
     io::{Read, Write},
-    path::{Path, PathBuf},
+    path::Path,
     process::{Child, Command, Stdio},
     sync::{
         Arc,
@@ -13,6 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 const OUTPUT_LIMIT: usize = 1_048_576;
+#[cfg(test)]
 pub fn executable(provider: Provider) -> Option<PathBuf> {
     super::setup::detect(provider, &super::setup::Config::default())
         .path()
@@ -208,6 +211,7 @@ fn unwrap_claude(output: &str) -> Result<String> {
         .map(str::to_owned)
         .context("Claude Code returned no writing response")
 }
+#[cfg(test)]
 pub fn run(provider: Provider, prompt: String, cancel: Arc<AtomicBool>) -> Result<Reply> {
     ensure!(!cancel.load(Ordering::Relaxed), "Canceled");
     let executable = executable(provider).with_context(|| {

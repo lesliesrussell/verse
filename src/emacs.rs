@@ -591,18 +591,17 @@ impl Emacs {
         }
         self.ring.consecutive = false;
         self.yank = None;
-        if count != 0 {
-            if let Some(edit) =
+        if count != 0
+            && let Some(edit) =
                 crate::prose::plan_count(&text, cursor, selected.clone(), command, count)
-            {
-                self.replace(input, &text, edit.range, &edit.text, window, cx);
-                input.update(cx, |s, c| {
-                    s.set_editing_selection(edit.anchor, edit.point, c)
-                });
-                self.marked = edit.anchor != edit.point;
-                self.remember_mark(input, cx);
-                return None;
-            }
+        {
+            self.replace(input, &text, edit.range, &edit.text, window, cx);
+            input.update(cx, |s, c| {
+                s.set_editing_selection(edit.anchor, edit.point, c)
+            });
+            self.marked = edit.anchor != edit.point;
+            self.remember_mark(input, cx);
+            return None;
         }
         if matches!(
             command,
@@ -803,14 +802,14 @@ fn structural_motion(text: &str, point: usize, forward: bool, section: bool) -> 
     use crate::manuscript::{LineType, lines};
     let rows = lines(text);
     if section {
-        let starts = rows
+        let mut starts = rows
             .iter()
             .filter(|l| l.kind == LineType::Structure)
             .map(|l| l.range.start);
         return if forward {
-            starts.filter(|&p| p > point).next().unwrap_or(text.len())
+            starts.find(|&p| p > point).unwrap_or(text.len())
         } else {
-            starts.filter(|&p| p < point).last().unwrap_or(0)
+            starts.rfind(|&p| p < point).unwrap_or(0)
         };
     }
     if forward {

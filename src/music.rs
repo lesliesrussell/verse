@@ -1,6 +1,8 @@
 //! Manuscript-based sections and conservative chord-label transformations.
 use anyhow::{Result, bail};
-use std::{collections::HashMap, ops::Range};
+#[cfg(test)]
+use std::collections::HashMap;
+use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Spelling {
@@ -333,15 +335,15 @@ pub fn stanzas(body: &str) -> Vec<Section> {
     let mut count = 0;
     for (line, text) in body.split_inclusive('\n').enumerate() {
         if text.trim().is_empty() {
-            if let Some((start, line)) = start.take() {
-                if count > 0 {
-                    result.push(Section {
-                        title: format!("Stanza {}", result.len() + 1),
-                        line,
-                        range: start..offset,
-                        lines: count,
-                    });
-                }
+            if let Some((start, line)) = start.take()
+                && count > 0
+            {
+                result.push(Section {
+                    title: format!("Stanza {}", result.len() + 1),
+                    line,
+                    range: start..offset,
+                    lines: count,
+                });
             }
             count = 0;
         } else {
@@ -354,15 +356,15 @@ pub fn stanzas(body: &str) -> Vec<Section> {
         }
         offset += text.len();
     }
-    if let Some((start, line)) = start {
-        if count > 0 {
-            result.push(Section {
-                title: format!("Stanza {}", result.len() + 1),
-                line,
-                range: start..body.len(),
-                lines: count,
-            });
-        }
+    if let Some((start, line)) = start
+        && count > 0
+    {
+        result.push(Section {
+            title: format!("Stanza {}", result.len() + 1),
+            line,
+            range: start..body.len(),
+            lines: count,
+        });
     }
     result
 }
@@ -549,14 +551,14 @@ pub fn transpose(body: &str, steps: i8, spelling: Spelling) -> Result<Transposit
             } else {
                 None
             };
-            if let Some((value, start)) = key {
-                if let Some(chord) = Chord::parse(value) {
-                    edits.push(Edit {
-                        range: offset + start..offset + start + value.len(),
-                        replacement: chord.transpose(steps, spelling),
-                    });
-                    key_count += 1;
-                }
+            if let Some((value, start)) = key
+                && let Some(chord) = Chord::parse(value)
+            {
+                edits.push(Edit {
+                    range: offset + start..offset + start + value.len(),
+                    replacement: chord.transpose(steps, spelling),
+                });
+                key_count += 1;
             }
         }
         offset += line.len();
@@ -602,14 +604,14 @@ pub fn chordpro(title: &str, body: &str) -> String {
         if directive(line).is_some_and(|d| matches!(d.name.as_str(), "title" | "t")) {
             continue;
         }
-        if line.trim().starts_with('[') {
-            if let Some(title) = heading(line) {
-                result.push_str(&format!("{{comment: {}}}", title.replace(['{', '}'], " ")));
-                if line.ends_with('\n') {
-                    result.push('\n');
-                }
-                continue;
+        if line.trim().starts_with('[')
+            && let Some(title) = heading(line)
+        {
+            result.push_str(&format!("{{comment: {}}}", title.replace(['{', '}'], " ")));
+            if line.ends_with('\n') {
+                result.push('\n');
             }
+            continue;
         }
         result.push_str(line);
     }

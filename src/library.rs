@@ -242,8 +242,8 @@ impl Draft {
 fn migrate_performance(
     body: &mut String,
     notes: &mut Vec<crate::performance::Direction>,
-    chords: &mut Vec<crate::chord_layer::ChordAnchor>,
-    keys: &mut Vec<crate::song_metadata::KeyChange>,
+    chords: &mut [crate::chord_layer::ChordAnchor],
+    keys: &mut [crate::song_metadata::KeyChange],
     poetics: &mut crate::poetics::Poetics,
 ) {
     let d = crate::performance::decode(body);
@@ -605,6 +605,25 @@ pub fn library_path() -> PathBuf {
     }
 }
 
+fn migrate_keys(
+    body: &mut String,
+    chords: &mut [crate::chord_layer::ChordAnchor],
+    keys: &mut Vec<crate::song_metadata::KeyChange>,
+) {
+    let extracted = crate::song_metadata::extract(body);
+    if extracted.body != *body {
+        for chord in chords {
+            chord.offset = extracted.map_cursor(chord.offset);
+        }
+        for key in keys.iter_mut() {
+            key.offset = extracted.map_cursor(key.offset);
+        }
+        keys.extend(extracted.keys);
+        keys.sort_by_key(|k| k.offset);
+        *body = extracted.body;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Draft, Library, Store, atomic_write};
@@ -735,24 +754,5 @@ mod tests {
         assert!(first.store.is_internal_path(&path.with_extension("lock")));
         assert!(first.store.is_internal_path(&first.store.backup_path()));
         assert!(!first.store.is_internal_path(&dir.path().join("export.txt")));
-    }
-}
-
-fn migrate_keys(
-    body: &mut String,
-    chords: &mut [crate::chord_layer::ChordAnchor],
-    keys: &mut Vec<crate::song_metadata::KeyChange>,
-) {
-    let extracted = crate::song_metadata::extract(body);
-    if extracted.body != *body {
-        for chord in chords {
-            chord.offset = extracted.map_cursor(chord.offset);
-        }
-        for key in keys.iter_mut() {
-            key.offset = extracted.map_cursor(key.offset);
-        }
-        keys.extend(extracted.keys);
-        keys.sort_by_key(|k| k.offset);
-        *body = extracted.body;
     }
 }

@@ -159,8 +159,8 @@ impl Setup {
             detect(Provider::Codex, &self.config),
             detect(Provider::Claude, &self.config),
         ];
-        for i in 0..2 {
-            if self.detected[i] != detected[i] {
+        for (i, found) in detected.iter().enumerate() {
+            if self.detected[i] != *found {
                 self.checks[i] = None;
             }
         }

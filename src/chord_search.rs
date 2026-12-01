@@ -1,5 +1,7 @@
 //! Key-aware chord vocabulary and deterministic fuzzy matching for the picker.
-use crate::{manuscript, music};
+#[cfg(test)]
+use crate::manuscript;
+use crate::music;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Key {
@@ -85,7 +87,7 @@ impl Key {
         let letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
         let start = letters
             .iter()
-            .position(|c| Some(*c) == self.root.chars().next())
+            .position(|c| self.root.starts_with(*c))
             .unwrap();
         for harmonic in [false, true] {
             for (i, p) in self.scale(harmonic).iter().enumerate() {

@@ -570,8 +570,7 @@ impl Dictionary {
                 }
                 lyrics_only(line.text)
                     .unicode_words()
-                    .filter(|w| w.chars().any(char::is_alphabetic))
-                    .last()
+                    .rfind(|w| w.chars().any(char::is_alphabetic))
                     .map(normalize)
             })
             .collect();
@@ -585,8 +584,7 @@ impl Dictionary {
                 let offset = raw[i]
                     .text
                     .unicode_word_indices()
-                    .filter(|(_, w)| normalize(w) == *word)
-                    .last()
+                    .rfind(|(_, w)| normalize(w) == *word)
                     .map(|(o, _)| o + raw[i].range.start);
                 let chosen = readings
                     .iter()

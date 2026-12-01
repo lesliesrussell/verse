@@ -660,7 +660,7 @@ impl Verse {
                 .when(!s.description.is_empty(),|d|d.child(label(s.description.clone())))
                 .when(s.drafts.is_empty(),|d|d.child(label("An empty shelf. Use … to add your writing."))))
             .child(div().flex().justify_between().gap_1()
-                .child(chip("catalog-tags",format!("Tags · {}",tags.len())).text_xs().px_2().py_1().on_click(cx.listener(|this,_,_,cx|{this.show_tags=!this.show_tags;cx.notify();})))
+                .child(chip("catalog-tags",format!("Tags · {}",tags.len())).text_xs().px_2().py_1().on_click(cx.listener(|this,_,_,cx|{this.show_tags = !this.show_tags;cx.notify();})))
                 .child(chip("catalog-sort",if self.active_collection.is_some(){"Collection order"}else{self.catalog_sort.label()}).text_xs().px_2().py_1().on_click(cx.listener(|this,_,_,cx|{this.catalog_sort=if this.catalog_sort==Sort::Recent {Sort::Title} else {Sort::Recent};cx.notify();}))))
             .when_some(self.catalog_tag.as_ref(),|d,tag|d.child(chip("clear-tag",format!("{}  ×",tag)).text_xs().bg(rgb(theme::palette().selection)).on_click(cx.listener(|this,_,_,cx|{this.catalog_tag=None;cx.notify();}))))
             .when(self.show_tags,|d|d.child(div().id("catalog-tag-list").max_h(px(120.)).flex_shrink_0().overflow_y_scroll().flex().flex_wrap().gap_1()
