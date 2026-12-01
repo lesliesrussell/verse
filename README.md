@@ -1,7 +1,7 @@
 # Verse
 
 A native writing room for songwriters and poets. Rust, GPUI 0.2.2,
-gpui-component 0.5.1, and TachyonFX 0.25.2.
+and gpui-component 0.5.1.
 
 ## Run
 
@@ -312,9 +312,7 @@ preview and the manuscript update immediately; **Restore defaults** returns to
 full-library backup, without changing draft text, timestamps, or version history.
 Imported individual drafts keep the receiving library's preferences.
 
-**Reduced motion** keeps the opening accent static and skips its frame scheduling.
-It is an app preference, independent of the operating system setting. Preferences
-are view-only when the library is locked or in recovery preview. Native checks
+Preferences are view-only when the library is locked or in recovery preview. Native checks
 cover live large-type layout, saved choices after relaunch, preview scrolling,
 and restoring defaults; model tests cover legacy defaults and durable saves.
 

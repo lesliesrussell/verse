@@ -8,7 +8,6 @@ pub struct Preferences {
     pub typeface: u8,
     pub manuscript_font: Option<String>,
     pub spacing: u8,
-    pub reduced_motion: bool,
     pub show_gutter: bool,
     pub appearance: crate::theme::Appearance,
     pub rhyme_mode: crate::words::RhymeMode,
@@ -21,7 +20,6 @@ impl Default for Preferences {
             typeface: 0,
             manuscript_font: None,
             spacing: 1,
-            reduced_motion: false,
             show_gutter: true,
             appearance: Default::default(),
             rhyme_mode: crate::words::RhymeMode::Assonance,
@@ -168,14 +166,6 @@ impl Verse {
                     .when(editable, |d| d.on_click(cx.listener(move |this, _, w, cx| this.set_preferences(value.clone(), w, cx))))
             })))
             .child(div().h(px(1.)).bg(rgb(theme::palette().border)))
-            .child(label("MOTION"))
-            .child(chip("reduced-motion", if self.preferences.reduced_motion {"Reduced motion · On"} else {"Reduced motion · Off"})
-                .bg(rgb(if self.preferences.reduced_motion {theme::palette().selection} else {theme::palette().raised}))
-                .when(editable, |d| d.on_click(cx.listener(|this, _, w, cx| {
-                    let mut value = this.preferences.clone(); value.reduced_motion = !value.reduced_motion;
-                    this.set_preferences(value, w, cx);
-                }))))
-            .child(label("Reduced motion keeps the opening accent still. The writing page stays quiet while you work."))
             .child(div().p_3().rounded_lg().bg(rgb(theme::palette().surface)).flex().flex_col().gap_2()
                 .child(label("A LITTLE PREVIEW"))
                 .child(div().w(px(238.)).font_family(self.preferences.resolved_family(&self.manuscript_fonts).to_owned()).text_size(px(self.preferences.font_size as f32)).line_height(relative(self.preferences.line_height())).child("A line can leave\na little room\nfor another.")))
@@ -193,9 +183,9 @@ mod tests {
     fn legacy_and_partial_preferences_keep_comfortable_defaults() {
         let legacy = Library::parse(br#"{"drafts":[]}"#).unwrap();
         assert_eq!(legacy.preferences, Preferences::default());
+        // Libraries saved with the retired reduced_motion setting still open.
         let partial =
             Library::parse(br#"{"drafts":[],"preferences":{"reduced_motion":true}}"#).unwrap();
-        assert!(partial.preferences.reduced_motion);
         assert_eq!(partial.preferences.font_size, 20);
         assert_eq!(partial.preferences.line_height(), 1.8);
     }
@@ -281,7 +271,6 @@ mod tests {
             typeface: 0,
             manuscript_font: Some("Courier New".into()),
             spacing: 2,
-            reduced_motion: true,
             show_gutter: false,
             appearance: crate::theme::Appearance::Light,
             rhyme_mode: crate::words::RhymeMode::Perfect,
