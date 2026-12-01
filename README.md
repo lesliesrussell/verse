@@ -3,6 +3,8 @@
 A native writing room for songwriters and poets. Rust, GPUI 0.2.2,
 and gpui-component 0.5.1.
 
+Project site: <https://lesliesrussell.github.io/verse/>
+
 ## Run
 
 On macOS with a current Rust toolchain and Xcode command-line tools installed
