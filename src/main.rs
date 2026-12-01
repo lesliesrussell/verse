@@ -42,9 +42,7 @@ use gpui::prelude::FluentBuilder;
 use gpui::*;
 use gpui_component::input::InputEvent;
 use gpui_component::{Root, Theme, ThemeMode, input::*};
-use ratatui_core::{buffer::Buffer, layout::Rect, style::Color};
-use std::time::{Duration, Instant};
-use tachyonfx::{Effect, Interpolation, fx};
+use std::time::Duration;
 
 fn initial() -> Vec<Draft> {
     vec![
@@ -148,8 +146,6 @@ struct Verse {
     export_open: bool,
     io_busy: bool,
     notice: Option<String>,
-    effect: Effect,
-    started: Instant,
 }
 impl Verse {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -340,15 +336,6 @@ impl Verse {
             io_busy: false,
             notice: None,
             focus: false,
-            effect: fx::fade_from_fg(
-                Color::Rgb(
-                    (theme::palette().recessed >> 16) as u8,
-                    (theme::palette().recessed >> 8) as u8,
-                    theme::palette().recessed as u8,
-                ),
-                (1800, Interpolation::SineOut),
-            ),
-            started: Instant::now(),
         };
         this.subscriptions.push(cx.subscribe(
             &assistant_input,

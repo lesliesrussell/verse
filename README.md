@@ -227,7 +227,7 @@ Form references: Academy of American Poets on the
 ## Current scope
 
 The app provides a local draft library, native editing, focus mode, pronunciation
-tools, import/export, draft history, and a TachyonFX accent rendered through GPUI.
+tools, import/export, and draft history.
 Audio recording, AI suggestions,
 and collaboration remain unfinished. This is an active development
 build, not a production release. See [PROGRESS.md](PROGRESS.md).

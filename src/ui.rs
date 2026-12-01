@@ -125,31 +125,6 @@ impl Render for Verse {
                 ),
             ));
         }
-        let mut buffer = Buffer::empty(Rect::new(0, 0, 30, 1));
-        for x in 0..30 {
-            buffer[(x, 0)].set_symbol("━").set_fg(Color::Rgb(
-                (theme::palette().accent >> 16) as u8,
-                (theme::palette().accent >> 8) as u8,
-                theme::palette().accent as u8,
-            ));
-        }
-        if !self.preferences.reduced_motion && self.started.elapsed().as_millis() < 2000 {
-            self.effect.process(
-                tachyonfx::Duration::from_millis(16),
-                &mut buffer,
-                Rect::new(0, 0, 30, 1),
-            );
-        }
-        if !self.preferences.reduced_motion && self.started.elapsed().as_millis() < 2000 {
-            cx.on_next_frame(window, |_, _, cx| cx.notify());
-        }
-        let shimmer = div().flex().gap_1().children((0..30).map(|x| {
-            let c = match buffer[(x, 0)].fg {
-                Color::Rgb(r, g, b) => rgb(((r as u32) << 16) | ((g as u32) << 8) | b as u32),
-                _ => rgb(theme::palette().accent),
-            };
-            div().w(px(5.)).h(px(2.)).bg(c)
-        }));
         let results = &self.rhyme_cache.as_ref().unwrap().3;
         div()
             .relative()
@@ -318,7 +293,7 @@ impl Render for Verse {
                         .justify_center()
                         .flex_1()
                         .min_h_0()
-                        .when(!self.focus, |d| d.child(self.sidebar(shimmer, window, cx)))
+                        .when(!self.focus, |d| d.child(self.sidebar(window, cx)))
                         .child(if self.scratch_view.is_some() {
                             self.scratch_workbench(cx)
                         } else {
@@ -638,7 +613,7 @@ impl Verse {
                     ),
             )
     }
-    fn sidebar(&self, shimmer: Div, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn sidebar(&self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
         let query = self.library_search.read(cx).value();
         let visible = self.catalog_indices(cx);
         let candidate = self.catalog_candidate_index(&visible);
@@ -686,7 +661,6 @@ impl Verse {
                 .child(chip("new-song","+  New song").on_click(cx.listener(|this,_,w,cx|this.new_draft("SONG",w,cx))))
                 .child(chip("new-poem","+  New poem").on_click(cx.listener(|this,_,w,cx|this.new_draft("POEM",w,cx))))
                 .child(chip("import-drafts","Import writing…").on_click(cx.listener(|this,_,w,cx|this.begin_import(w,cx)))))
-            .child(shimmer)
     }
     fn manuscript(&self, cx: &mut Context<Self>) -> Div {
         let editor = self.editor.clone();
